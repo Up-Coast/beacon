@@ -103,7 +103,7 @@ def gh_issues(repo):
 def app_prefix(app):
     """Two or three capital letters: the app's `prefix`, else the initials of its
     name, else the first three letters of a one-word name (Up Coast platform is
-    UCP, Dayletter is DAY). Inbox/index.html computes the same."""
+    UCP, Neori is NEO). Inbox/index.html computes the same."""
     own = re.sub(r"[^A-Za-z]", "", str(app.get("prefix") or "")).upper()[:3]
     if len(own) >= 2:
         return own

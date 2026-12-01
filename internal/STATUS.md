@@ -36,7 +36,7 @@ What is proven by a test, what is proven by having run it, what is written but h
 | `swift test` passes: 110 tests, 28 suites, Swift 6.3.3 on macOS | 2026-09-17 |
 | The GitHub device flow, end to end against GitHub: an OAuth App registered with device flow on, `begin()` returning a code, the code accepted at github.com/login/device, the app authorized, and the token handed back to the app | 2026-09-17 |
 | The sign-in screen inside a shipping app: Actually Keto on an iPhone 17 Pro simulator showed the report button in Settings, the sign-in step, the code copied for the tester, and the failure path with a Client ID that is not registered | 2026-09-17 |
-| Beacon adopted by three iOS apps (Actually Keto, Neori, Dayletter): each builds against the tag, files to its own repository, and hides the button outside test builds | 2026-09-17 |
+| Beacon adopted by three iOS apps (Actually Keto, Neori, Lighter, Brighter, Steady): each builds against the tag, files to its own repository, and hides the button outside test builds | 2026-09-17 |
 | **A report filed from inside an app, the whole way.** In Actually Keto on an iPhone 17 Pro simulator: the report button, GitHub sign-in by device flow, the token kept in the keychain, consent, the bug form, the review screen naming the repository and the reporter, the on-device check, and issue #1 on `Up-Coast/keto-tracker` labelled `beacon`, `type:bug` and `impact:slowed`, carrying the app version, the device, the language and the settings. Reference `BN-B301B5`; the issue was closed afterwards | 2026-09-17 |
 | `beacon-index` against this package: 8 areas, 28 screens. CI runs it on every push | 2026-09-17 |
 | CI (build, test, self-index) green on `macos-26` | 2026-09-16 |

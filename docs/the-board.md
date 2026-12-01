@@ -144,7 +144,7 @@ Under your note in Your changes, **Add images** attaches screenshots or mockups 
 
 ## Ticket numbers
 
-Every report with a GitHub issue shows as the app's prefix and the issue number, such as `UCP-163`. The prefix is two or three capital letters: the initials of the app's name (Up Coast platform is `UCP`), or its first three letters when the name is one word (Dayletter is `DAY`). The number is the issue number, so it runs in order within each app. A report the pickup has not yet filed shows its `BN-` reference until it has an issue.
+Every report with a GitHub issue shows as the app's prefix and the issue number, such as `UCP-163`. The prefix is two or three capital letters: the initials of the app's name (Up Coast platform is `UCP`), or its first three letters when the name is one word (Neori is `NEO`). The number is the issue number, so it runs in order within each app. A report the pickup has not yet filed shows its `BN-` reference until it has an issue.
 
 ## Waiting for human
 
