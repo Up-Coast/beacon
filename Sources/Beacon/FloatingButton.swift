@@ -160,9 +160,7 @@ final class FloatingReportButton {
         window.title = Self.title
         window.isReleasedWhenClosed = false
         window.contentViewController = NSHostingController(rootView:
-            BeaconSheet(configuration: Beacon.configuration,
-                        gitHubAccount: Beacon.gitHubAccount,
-                        onClose: { [weak window] in window?.close() }))
+            Beacon.reportSheet(onClose: { [weak window] in window?.close() }))
         closeObserver = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification,
                                                object: window, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reportClosed() }
@@ -237,11 +235,9 @@ final class FloatingReportButton {
         window?.isHidden = true
         var sheet: UIViewController?
         let host = UIHostingController(rootView:
-            BeaconSheet(configuration: Beacon.configuration,
-                        gitHubAccount: Beacon.gitHubAccount,
-                        onClose: { [weak self] in
-                            sheet?.dismiss(animated: true) { self?.reportClosed() }
-                        }))
+            Beacon.reportSheet(onClose: { [weak self] in
+                sheet?.dismiss(animated: true) { self?.reportClosed() }
+            }))
         sheet = host
         host.presentationController?.delegate = DismissWatcher.shared
         DismissWatcher.shared.onDismiss = { [weak self] in self?.reportClosed() }

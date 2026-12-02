@@ -39,6 +39,7 @@ const FIXED_LABELS = new Set([
   "type:bug", "type:feature-request", "type:change-request", "type:feedback",
   "type:feedback-document",
   "impact:blocked", "impact:slowed", "impact:irritating", "impact:noticed",
+  "from-builder", "hold",
 ]);
 /** An area label is `area:` and the indexer's id: lowercase words joined by hyphens. */
 const AREA_LABEL = /^area:[a-z0-9][a-z0-9-]{0,44}$/;

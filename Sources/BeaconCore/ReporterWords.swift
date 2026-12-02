@@ -122,6 +122,13 @@ public struct ReporterWords: Sendable, Equatable {
         "You're signed in as \(accountID), so the team will see that this report came from that account."
     }
 
+    /// On the builder's own development build only.
+    public var holdForBuilderToggle: String { "Hold this, don't build yet" }
+    public var builderReportNote: String {
+        "This is your own build, so this report is approved work and gets built straight away. "
+            + "Check the box to hold it until you say."
+    }
+
     /// Said when nobody is signed in and the box is unchecked.
     public var anonymousNote: String {
         "This report goes without your name or email."
@@ -206,7 +213,7 @@ public struct ReporterWords: Sendable, Equatable {
         var sentences = [
             from(.anonymous(deviceID: "test")), sentToTeam,
             contactCheckbox, identityLabel, nameLabel, emailLabel, forgetButton,
-            signedInNote(accountID: "sam"), anonymousNote,
+            signedInNote(accountID: "sam"), anonymousNote, holdForBuilderToggle, builderReportNote,
             deliveryRefused, couldNotReach, noReporterTitle, noReporterSubtitle, notReachable,
             refusal(status: 413), refusal(status: 429),
         ]

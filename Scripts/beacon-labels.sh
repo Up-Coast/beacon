@@ -36,6 +36,10 @@ label "impact:slowed"         "D93F0B" "There's a workaround, but it costs them 
 label "impact:irritating"     "FBCA04" "It bothers them, but they can keep working"
 label "impact:noticed"        "FEF2C0" "They noticed it; it doesn't really affect them"
 
+# The builder's own reports, set by the app on a development build.
+label "from-builder"          "0B5FFF" "Filed by the app's builder: approved work, built without waiting"
+label "hold"                  "6A737D" "The builder said hold this, don't build yet"
+
 # Severity — set during triage, never by the app.
 label "severity:critical"     "B60205" "Data loss, security, or unusable for anyone who hits it"
 label "severity:high"         "D93F0B" "A main path is broken with no workaround"

@@ -60,6 +60,13 @@ public enum DistributionChannel: String, Sendable, Equatable {
     /// The Developer menu is for the builder: a build run from Xcode or
     /// installed straight from the Mac, never TestFlight or the App Store,
     /// unless the host says otherwise.
+    /// Whether a report from this build is the builder's: a development
+    /// build, the same test the Developer menu uses, with the host's setting
+    /// on. Never TestFlight or the App Store.
+    func marksReportsFromBuilder(_ buildsImmediately: Bool) -> Bool {
+        buildsImmediately && self == .development
+    }
+
     func offersDeveloperMenu(_ availability: DeveloperMenuAvailability) -> Bool {
         switch availability {
         case .automatic: self == .development
@@ -76,14 +83,16 @@ final class BeaconAvailability {
 
     private(set) var isOffered = false
     private(set) var isDeveloperMenuOffered = false
+    /// Where this copy came from; nil until settled. A report is the
+    /// builder's only once this says `.development`.
+    private(set) var channel: DistributionChannel?
 
     func resolve(for audience: BeaconAudience, developerMenu: DeveloperMenuAvailability) async {
-        // The App Store record is read only when an answer depends on it.
-        let needsChannel = audience != .everyone || developerMenu == .automatic
-        let channel = needsChannel ? await DistributionChannel.current() : .development
+        let channel = await DistributionChannel.current()
+        self.channel = channel
         isOffered = channel.offers(audience)
         isDeveloperMenuOffered = channel.offersDeveloperMenu(developerMenu)
-        Beacon.log.info("this is a \(needsChannel ? channel.rawValue : "unchecked") build; reporting is "
+        Beacon.log.info("this is a \(channel.rawValue) build; reporting is "
                         + (isOffered ? "offered" : "not offered") + "; the Developer menu is "
                         + (isDeveloperMenuOffered ? "offered" : "not offered"), category: "beacon")
     }

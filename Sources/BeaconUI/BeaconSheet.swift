@@ -27,9 +27,13 @@ public struct BeaconSheet: View {
     static let recordingDetent = PresentationDetent.height(112)
     #endif
 
+    /// - Parameter isBuilderBuild: true when this is the builder's own
+    ///   development build, so the report is marked `from-builder` and the
+    ///   sheet offers "Hold this, don't build yet".
     public init(configuration: BeaconConfiguration, gitHubAccount: GitHubAccount? = nil,
-                onClose: (() -> Void)? = nil) {
-        _session = State(initialValue: FeedbackSession(configuration: configuration))
+                isBuilderBuild: Bool = false, onClose: (() -> Void)? = nil) {
+        _session = State(initialValue: FeedbackSession(configuration: configuration,
+                                                       isBuilderBuild: isBuilderBuild))
         self.gitHubAccount = gitHubAccount
         self.onClose = onClose
     }
@@ -83,7 +87,8 @@ public struct BeaconSheet: View {
                 // Signed in: start the session again, so it picks up the
                 // new reporter and goes on to consent as anyone else would.
                 GitHubSignInView(account: gitHubAccount) {
-                    session = FeedbackSession(configuration: session.configuration)
+                    session = FeedbackSession(configuration: session.configuration,
+                                              isBuilderBuild: session.isBuilderBuild)
                 }
             } else {
                 NoReporterView(words: session.words)

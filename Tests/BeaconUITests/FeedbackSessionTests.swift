@@ -163,6 +163,24 @@ struct IdentitySessionTests {
         #expect(session.offersGitHubSignIn(GitHubAccount(clientID: "c", service: "beacon.test.\(UUID().uuidString)")))
     }
 
+    /// Criterion: the builder's build marks the report, and hold is a choice there only.
+    @Test func theBuildersBuildMarksTheReportAndCanHoldIt() {
+        let tester = makeSession()
+        #expect(!tester.isBuilderBuild)
+        tester.holdsForBuilder = true
+        #expect(tester.draftReport().fromBuilder == nil, "hold means nothing on a tester's build")
+
+        let archive = FileManager.default.temporaryDirectory.appendingPathComponent("beacon-ui-\(UUID().uuidString)")
+        let builder = FeedbackSession(configuration: BeaconConfiguration(
+            app: AppIdentity(name: "Test"), organizationName: "t",
+            currentReporter: { .anonymous(deviceID: "abc") }, transport: NoTransport(),
+            consentStore: Memory(), identityStore: makeStore(), reportArchiveDirectory: archive),
+            isBuilderBuild: true)
+        #expect(builder.draftReport().fromBuilder == .buildNow)
+        builder.holdsForBuilder = true
+        #expect(builder.draftReport().fromBuilder == .hold)
+    }
+
     @Test func anAnonymousInstallHasNoAccountToName() {
         #expect(makeSession().signedInAccount == nil)
     }

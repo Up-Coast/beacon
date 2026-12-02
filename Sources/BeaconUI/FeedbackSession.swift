@@ -95,10 +95,18 @@ public final class FeedbackSession {
     public private(set) var reporter: Reporter?
     let startedAt = Date()
 
+    /// The builder's own development build: the report is marked
+    /// `from-builder`, and the sheet offers to hold it.
+    public let isBuilderBuild: Bool
+    /// "Hold this, don't build yet". Offered only on the builder's build.
+    public var holdsForBuilder = false
+
     public init(configuration: BeaconConfiguration,
+                isBuilderBuild: Bool = false,
                 reviewer: any CompletenessReviewing = CompletenessReviewers.standard(),
                 log: BeaconLog = .shared) {
         self.configuration = configuration
+        self.isBuilderBuild = isBuilderBuild
         self.reviewer = reviewer
         self.log = log
         self.archive = ReportArchive(directory: configuration.reportArchiveDirectory)
@@ -368,7 +376,8 @@ public final class FeedbackSession {
             attachments: attachments,
             context: context ?? ReportContext(app: configuration.app),
             consentVersion: notice.version,
-            review: review)
+            review: review,
+            fromBuilder: isBuilderBuild ? (holdsForBuilder ? .hold : .buildNow) : nil)
     }
 
     /// The session's reporter, carrying the name and email they typed only

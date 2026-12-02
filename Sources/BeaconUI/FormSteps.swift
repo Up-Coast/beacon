@@ -41,6 +41,18 @@ struct FormStepView: View {
 
                 IdentityBlock(session: session, gitHubAccount: gitHubAccount)
 
+                if session.isBuilderBuild {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Toggle(session.words.holdForBuilderToggle, isOn: $session.holdsForBuilder)
+                            #if os(macOS)
+                            .toggleStyle(.checkbox)
+                            #endif
+                        Text(session.words.builderReportNote)
+                            .font(.subheadline).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+
                 if !session.blockingIssues.isEmpty {
                     GroupBox {
                         VStack(alignment: .leading, spacing: 6) {

@@ -252,6 +252,15 @@ public enum ReportBody: Codable, Sendable, Equatable {
 }
 
 /// One finished report, ready to be checked, rendered and sent.
+/// A report the app's builder filed from a development build: already
+/// approved work, built at once unless they said to hold it.
+public enum BuilderReport: String, Codable, Sendable, Equatable {
+    /// Build it now. Triage never waits on the builder for it.
+    case buildNow
+    /// "Hold this, don't build yet": it waits for the builder.
+    case hold
+}
+
 public struct FeedbackReport: Codable, Sendable, Equatable, Identifiable {
     public var id: UUID
     /// When the reporter started the session, not when they hit send —
@@ -277,6 +286,9 @@ public struct FeedbackReport: Codable, Sendable, Equatable, Identifiable {
     /// a report nothing reviewed can be told apart from one that was
     /// reviewed and came back clean.
     public var review: CompletenessReview?
+    /// Set when the builder filed it from a development build. Nil for
+    /// every TestFlight and App Store report.
+    public var fromBuilder: BuilderReport?
 
     public init(id: UUID = UUID(),
                 startedAt: Date = Date(),
@@ -288,7 +300,8 @@ public struct FeedbackReport: Codable, Sendable, Equatable, Identifiable {
                 attachments: [Attachment] = [],
                 context: ReportContext = ReportContext(),
                 consentVersion: String = ConsentNotice.current.version,
-                review: CompletenessReview? = nil) {
+                review: CompletenessReview? = nil,
+                fromBuilder: BuilderReport? = nil) {
         self.id = id
         self.startedAt = startedAt
         self.reporter = reporter
@@ -300,6 +313,7 @@ public struct FeedbackReport: Codable, Sendable, Equatable, Identifiable {
         self.context = context
         self.consentVersion = consentVersion
         self.review = review
+        self.fromBuilder = fromBuilder
     }
 
     public var kind: FeedbackKind { body.kind }

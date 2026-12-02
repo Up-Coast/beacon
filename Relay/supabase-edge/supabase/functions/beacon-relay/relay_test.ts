@@ -109,6 +109,10 @@ Deno.test("only Beacon's own labels are passed on", () => {
   equal(checked.payload.labels, ["beacon"]);
 });
 
+Deno.test("a builder's report keeps from-builder and hold", () => {
+  equal(allowedLabels(["beacon", "type:bug", "from-builder", "hold"]), ["beacon", "type:bug", "from-builder", "hold"]);
+});
+
 Deno.test("the feedback-document label is passed on, with a document attached", () => {
   const checked = validatePayload(report({
     labels: ["beacon", "type:feedback-document"],

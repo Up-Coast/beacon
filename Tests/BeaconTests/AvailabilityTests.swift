@@ -32,4 +32,13 @@ struct AvailabilityTests {
         #expect(DistributionChannel.appStore.offersDeveloperMenu(.always))
         #expect(!DistributionChannel.development.offersDeveloperMenu(.never))
     }
+
+    /// Criterion: the builder's label goes on development builds only, and
+    /// only while the host's setting is on. Never TestFlight or the App Store.
+    @Test func onlyADevelopmentBuildsReportsAreTheBuilders() {
+        #expect(DistributionChannel.development.marksReportsFromBuilder(true))
+        #expect(!DistributionChannel.testFlight.marksReportsFromBuilder(true))
+        #expect(!DistributionChannel.appStore.marksReportsFromBuilder(true))
+        #expect(!DistributionChannel.development.marksReportsFromBuilder(false), "setting off")
+    }
 }

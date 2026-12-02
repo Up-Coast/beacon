@@ -98,19 +98,6 @@ public struct DeveloperMenuConfiguration: Sendable {
         self.resetErases = resetErases
         self.resetToFreshInstall = resetToFreshInstall
     }
-
-    /// Whether the host put anything in the menu. A host that did not is
-    /// never offered it, so adopting this version of Beacon does not make an
-    /// app read its App Store record when it did not before.
-    public var hasParts: Bool {
-        runOnboardingAgain != nil || !plans.isEmpty || !healthChecks.isEmpty
-            || resetToFreshInstall != nil
-    }
-
-    /// The availability in force: `.never` for a menu with nothing in it.
-    public var effectiveAvailability: DeveloperMenuAvailability {
-        hasParts ? availability : .never
-    }
 }
 
 /// The builder's plan choice, remembered on this device.

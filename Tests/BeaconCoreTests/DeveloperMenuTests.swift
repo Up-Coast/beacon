@@ -67,12 +67,6 @@ struct DeveloperMenuTests {
             #expect(store.plan(from: [free, paid]) == paid)
         }
     }
-
-    /// Criterion: a host that put nothing in the menu is never offered it.
-    @Test func anEmptyMenuIsNeverOffered() {
-        #expect(DeveloperMenuConfiguration(availability: .always).effectiveAvailability == .never)
-        #expect(DeveloperMenuConfiguration(plans: [paid]).effectiveAvailability == .automatic)
-    }
 }
 
 @Suite("Which way in each platform has by default")

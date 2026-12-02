@@ -34,6 +34,11 @@ public enum IssueRenderer {
         public static func impact(_ impact: Impact) -> String { "impact:" + impact.rawValue }
         public static func severity(_ severity: Severity) -> String { "severity:" + severity.rawValue }
         public static func area(_ id: String) -> String { "area:" + id }
+        /// Filed by the app's builder from a development build: approved
+        /// work, built without waiting on the builder's decision.
+        public static let fromBuilder = "from-builder"
+        /// The builder chose "Hold this, don't build yet".
+        public static let hold = "hold"
 
         /// Set by triage, not by the app — listed here so the vocabulary
         /// is one list.
@@ -103,6 +108,11 @@ public enum IssueRenderer {
         if let area = report.areaID, area != BeaconIndex.unsureAreaID {
             labels.append(Labels.area(area))
         }
+        switch report.fromBuilder {
+        case .buildNow?: labels.append(Labels.fromBuilder)
+        case .hold?: labels += [Labels.fromBuilder, Labels.hold]
+        case nil: break
+        }
         // Severity is deliberately NOT set here. It is an engineering
         // judgement about the product, and the reporter has already given
         // the thing only they can give — how much it costs them.
@@ -116,6 +126,15 @@ public enum IssueRenderer {
         var out: [String] = []
 
         out.append("> Filed from inside the app with Beacon. " + reporterLine(report.reporter))
+        switch report.fromBuilder {
+        case .buildNow?:
+            out.append(">")
+            out.append("> Filed by the app's builder from a development build: approved work, build it now.")
+        case .hold?:
+            out.append(">")
+            out.append("> Filed by the app's builder from a development build, marked hold: don't build it yet.")
+        case nil: break
+        }
         out.append("")
 
         switch report.body {

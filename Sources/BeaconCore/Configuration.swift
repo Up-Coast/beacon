@@ -140,6 +140,12 @@ public struct BeaconConfiguration: Sendable {
     /// iOS, and the walkthrough then says to shake. Ignored on macOS.
     public var opensReportOnShake: Bool
 
+    /// Whether a report the builder files from a development build is marked
+    /// `from-builder`, which triage builds at once without waiting on the
+    /// builder. On by default. Off, a builder's report is triaged like any
+    /// tester's, and the sheet does not offer "Hold this, don't build yet".
+    public var buildsBuilderReportsImmediately: Bool
+
     /// The Developer menu: which builds offer it and what is in it. See
     /// `BeaconDeveloperMenu`.
     public var developerMenu: DeveloperMenuConfiguration
@@ -163,6 +169,7 @@ public struct BeaconConfiguration: Sendable {
                 floatingButtonBottomOffset: Double = 0,
                 privateDelivery: PrivateDelivery? = nil,
                 opensReportOnShake: Bool = BeaconConfiguration.defaultOpensReportOnShake,
+                buildsBuilderReportsImmediately: Bool = true,
                 developerMenu: DeveloperMenuConfiguration = DeveloperMenuConfiguration()) {
         self.app = app
         self.organizationName = organizationName
@@ -182,6 +189,7 @@ public struct BeaconConfiguration: Sendable {
         self.floatingButtonBottomOffset = max(0, floatingButtonBottomOffset)
         self.privateDelivery = privateDelivery
         self.opensReportOnShake = opensReportOnShake
+        self.buildsBuilderReportsImmediately = buildsBuilderReportsImmediately
         self.developerMenu = developerMenu
         self.reportArchiveDirectory = reportArchiveDirectory
             ?? BeaconConfiguration.defaultArchiveDirectory(appName: app.name)

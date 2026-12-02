@@ -54,7 +54,7 @@ public enum Beacon {
         ShakeToReport.shared.isEnabled = configuration.opensReportOnShake
         Task {
             await BeaconAvailability.shared.resolve(
-                for: audience, developerMenu: configuration.developerMenu.effectiveAvailability)
+                for: audience, developerMenu: configuration.developerMenu.availability)
             if isOffered && configuration.showsFloatingButton {
                 FloatingReportButton.shared.show()
             } else {
@@ -154,6 +154,20 @@ public enum Beacon {
 
     static let walkthroughKey = "beacon.walkthrough.seen"
 
+    /// Whether reports from this build are the builder's. False until the
+    /// build's channel is settled, so nothing is marked by mistake.
+    static var isBuilderBuild: Bool {
+        guard isConfigured, let channel = BeaconAvailability.shared.channel else { return false }
+        return channel.marksReportsFromBuilder(configuration.buildsBuilderReportsImmediately)
+    }
+
+    /// The report sheet, as every way in opens it: the button, a shake, the
+    /// floating button and the Developer menu.
+    static func reportSheet(onClose: (() -> Void)? = nil) -> BeaconSheet {
+        BeaconSheet(configuration: configuration, gitHubAccount: gitHubAccount,
+                    isBuilderBuild: isBuilderBuild, onClose: onClose)
+    }
+
     /// Clears everything Beacon remembers on this device: the walkthrough
     /// seen, the Developer menu's plan choice, consent and the anonymous
     /// reporter's name. The Developer menu's reset calls it after the host's.
@@ -170,8 +184,7 @@ public extension View {
     ///     .beaconReportSheet(isPresented: $reporting)
     func beaconReportSheet(isPresented: Binding<Bool>) -> some View {
         sheet(isPresented: isPresented) {
-            BeaconSheet(configuration: Beacon.configuration,
-                        gitHubAccount: Beacon.gitHubAccount)
+            Beacon.reportSheet()
         }
     }
 
