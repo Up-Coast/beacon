@@ -277,7 +277,7 @@ public enum IssueRenderer {
         out.append("")
         out.append("| | |")
         out.append("|---|---|")
-        out.append("| App | \(context.app.name) \(context.app.version) (\(context.app.build)) |")
+        out.append("| App | \(context.app.name) \(context.app.versionAndBuild) |")
         if let commit = context.app.commit {
             out.append("| Built from | `\(commit)` |")
         }

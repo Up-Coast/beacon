@@ -81,6 +81,13 @@ public struct AppIdentity: Codable, Sendable, Equatable {
             build: string("CFBundleVersion"),
             commit: commit)
     }
+
+    /// "1.4 (212)": the version and build, the way a person reads them out.
+    public var versionAndBuild: String { "\(version) (\(build))" }
+
+    /// "Version 1.4 (212)": the line an app shows in Settings in every
+    /// build, so anyone reporting a problem can say which one they are on.
+    public var versionLine: String { "Version \(versionAndBuild)" }
 }
 
 /// The machine the report came from.

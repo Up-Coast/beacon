@@ -9,11 +9,6 @@
 import SwiftUI
 import BeaconCore
 import BeaconGitHub
-#if os(iOS)
-import UIKit
-#elseif os(macOS)
-import AppKit
-#endif
 
 struct GitHubSignInView: View {
     let account: GitHubAccount
@@ -77,7 +72,7 @@ struct GitHubSignInView: View {
             Button("Open GitHub") { openURL(challenge.verificationURL) }
                 .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
-            Button("Copy the code again") { Self.copy(challenge.userCode) }
+            Button("Copy the code again") { BeaconClipboard.copy(challenge.userCode) }
                 .buttonStyle(.bordered)
         }
         ProgressView("Waiting for GitHub\u{2026}")
@@ -90,7 +85,7 @@ struct GitHubSignInView: View {
             do {
                 let flow = account.deviceFlow
                 let challenge = try await flow.begin()
-                Self.copy(challenge.userCode)
+                BeaconClipboard.copy(challenge.userCode)
                 phase = .waiting(challenge)
                 let token = try await flow.awaitToken(challenge)
                 try await account.connect(token: token)
@@ -100,14 +95,5 @@ struct GitHubSignInView: View {
                     ?? error.localizedDescription)
             }
         }
-    }
-
-    static func copy(_ text: String) {
-        #if os(iOS)
-        UIPasteboard.general.string = text
-        #elseif os(macOS)
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
-        #endif
     }
 }

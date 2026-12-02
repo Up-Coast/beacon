@@ -22,4 +22,14 @@ struct AvailabilityTests {
     @Test func everyoneMeansEveryone() {
         #expect(DistributionChannel.appStore.offers(.everyone))
     }
+
+    /// Criterion: the Developer menu is offered only to development builds
+    /// on `.automatic`, and the host override wins either way.
+    @Test func theDeveloperMenuIsForDevelopmentBuildsUnlessTheHostSaysOtherwise() {
+        #expect(DistributionChannel.development.offersDeveloperMenu(.automatic))
+        #expect(!DistributionChannel.testFlight.offersDeveloperMenu(.automatic))
+        #expect(!DistributionChannel.appStore.offersDeveloperMenu(.automatic))
+        #expect(DistributionChannel.appStore.offersDeveloperMenu(.always))
+        #expect(!DistributionChannel.development.offersDeveloperMenu(.never))
+    }
 }

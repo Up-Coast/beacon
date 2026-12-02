@@ -41,8 +41,8 @@ public enum Beacon {
         stored = configuration
         self.gitHubAccount = gitHubAccount
         BeaconLog.shared.info(
-            "Beacon ready for \(configuration.app.name) \(configuration.app.version) "
-            + "(\(configuration.app.build)) \u{2014} reports go to "
+            "Beacon ready for \(configuration.app.name) \(configuration.app.versionAndBuild) "
+            + "\u{2014} reports go to "
             + configuration.transport.destinationDescription,
             category: "beacon")
         if let gitHubAccount, !gitHubAccount.canKeepASignIn {
@@ -51,9 +51,11 @@ public enum Beacon {
                 + GitHubTokenStore.explain(gitHubAccount.keychainStatus),
                 category: "beacon")
         }
+        ShakeToReport.shared.isEnabled = configuration.opensReportOnShake
         Task {
-            await BeaconAvailability.shared.resolve(for: audience)
-            if isOffered && configuration.showsFloatingButton {
+            await BeaconAvailability.shared.resolve(
+                for: audience, developerMenu: configuration.developerMenu.effectiveAvailability)
+            if isOffered && configuration.showsFloatingButton && !ShakeToReport.isActive(configuration) {
                 FloatingReportButton.shared.show()
             } else {
                 FloatingReportButton.shared.hide()
@@ -82,6 +84,31 @@ public enum Beacon {
     }
 
     public static var isConfigured: Bool { stored != nil }
+
+    /// Whether this build offers the Developer menu: a build run from Xcode
+    /// or installed straight from the Mac, unless the configuration's
+    /// `developerMenu.availability` says otherwise. False until settled, and
+    /// views that read it are redrawn when it is.
+    public static var isDeveloperMenuOffered: Bool {
+        isConfigured && BeaconAvailability.shared.isDeveloperMenuOffered
+    }
+
+    /// The plan the builder picked in the Developer menu, or the development
+    /// default. Nil when the menu is not offered or the builder picked the
+    /// real answer.
+    public static var developerPlan: DeveloperPlan? {
+        guard isDeveloperMenuOffered else { return nil }
+        return DeveloperPlanStore().plan(from: configuration.developerMenu.plans)
+    }
+
+    /// The entitlements the app should act on instead of its subscription
+    /// service's answer, or nil to use the real answer. Always nil in
+    /// TestFlight and App Store builds.
+    public static var developerEntitlementOverride: Set<String>? {
+        guard isConfigured else { return nil }
+        return DeveloperPlanStore().entitlementOverride(
+            plans: configuration.developerMenu.plans, menuOffered: isDeveloperMenuOffered)
+    }
 
     /// Sends `fields` privately: swept for secrets, sealed on this device to
     /// the owner's public key, and stored away from GitHub, where only the
@@ -126,6 +153,13 @@ public enum Beacon {
     }
 
     static let walkthroughKey = "beacon.walkthrough.seen"
+
+    /// Clears everything Beacon remembers on this device: the walkthrough
+    /// seen, the Developer menu's plan choice, consent and the anonymous
+    /// reporter's name. The Developer menu's reset calls it after the host's.
+    public static func resetBeaconSettings(defaults: UserDefaults = .standard) {
+        BeaconDefaults.removeAll(from: defaults)
+    }
 }
 
 // MARK: - What a host puts in its views
@@ -146,7 +180,8 @@ public extension View {
         sheet(isPresented: isPresented) {
             BeaconWalkthrough(appName: Beacon.configuration.app.name,
                              allowsRecording: Beacon.configuration.allowsScreenRecording,
-                             showsFloatingButton: Beacon.configuration.showsFloatingButton) {
+                             showsFloatingButton: Beacon.configuration.showsFloatingButton,
+                             opensOnShake: ShakeToReport.isActive(Beacon.configuration)) {
                 Beacon.markWalkthroughSeen()
             }
         }

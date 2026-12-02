@@ -19,4 +19,13 @@ import BeaconCore
         #expect(!first.body.contains("corner"))
         #expect(first.body.contains("Report a problem"))
     }
+
+    /// Issue 6: with shake on, the first card teaches the shake and says it can be skipped.
+    @Test func withShakeOnTheFirstCardAsksForAShakeAndCanBeSkipped() throws {
+        let first = try #require(
+            BeaconWalkthrough(appName: "Neori", showsFloatingButton: false, opensOnShake: true).pages.first)
+        #expect(first.title.contains("Shake your phone"))
+        #expect(first.body.contains("Nothing is sent"))
+        #expect(first.body.contains("Next to skip"))
+    }
 }

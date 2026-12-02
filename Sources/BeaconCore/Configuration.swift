@@ -118,6 +118,15 @@ public struct BeaconConfiguration: Sendable {
     /// it sends without the person pressing anything. See `PrivateDelivery`.
     public var privateDelivery: PrivateDelivery?
 
+    /// Whether shaking the phone opens the report sheet. Off by default.
+    /// When on, the floating button is not shown, and the walkthrough says
+    /// to shake instead. iOS only: a Mac has nothing to shake.
+    public var opensReportOnShake: Bool
+
+    /// The Developer menu: which builds offer it and what is in it. See
+    /// `BeaconDeveloperMenu`.
+    public var developerMenu: DeveloperMenuConfiguration
+
     public init(app: AppIdentity,
                 organizationName: String,
                 currentReporter: @escaping @Sendable () -> Reporter?,
@@ -135,7 +144,9 @@ public struct BeaconConfiguration: Sendable {
                 reportArchiveDirectory: URL? = nil,
                 showsFloatingButton: Bool = true,
                 floatingButtonBottomOffset: Double = 0,
-                privateDelivery: PrivateDelivery? = nil) {
+                privateDelivery: PrivateDelivery? = nil,
+                opensReportOnShake: Bool = false,
+                developerMenu: DeveloperMenuConfiguration = DeveloperMenuConfiguration()) {
         self.app = app
         self.organizationName = organizationName
         self.currentReporter = currentReporter
@@ -153,6 +164,8 @@ public struct BeaconConfiguration: Sendable {
         self.showsFloatingButton = showsFloatingButton
         self.floatingButtonBottomOffset = max(0, floatingButtonBottomOffset)
         self.privateDelivery = privateDelivery
+        self.opensReportOnShake = opensReportOnShake
+        self.developerMenu = developerMenu
         self.reportArchiveDirectory = reportArchiveDirectory
             ?? BeaconConfiguration.defaultArchiveDirectory(appName: app.name)
     }

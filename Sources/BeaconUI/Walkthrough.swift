@@ -7,7 +7,8 @@
 // always be opened again from wherever the host puts it.
 //
 // The first card shows the report button itself, Beacon's lighthouse mark,
-// and says to press it. A walkthrough that explains reporting without
+// and says to press it, or, when the host opens reports on a shake, asks
+// the tester to shake the phone and try it. A walkthrough that explains reporting without
 // showing where to start leaves the tester hunting for the button.
 //
 // The example on the third card is doing the most work. It shows a weak
@@ -26,6 +27,9 @@ public struct BeaconWalkthrough: View {
     /// Whether Beacon's floating button is on screen, so the first card can
     /// say where to find it.
     let showsFloatingButton: Bool
+    /// Whether shaking the phone opens the report sheet, so the first card
+    /// teaches the shake instead of the button.
+    let opensOnShake: Bool
     /// Called when they finish, so the host can remember not to show it
     /// again. Also called on skip: somebody who skipped it once should not
     /// be shown it every launch.
@@ -33,10 +37,12 @@ public struct BeaconWalkthrough: View {
 
     public init(appName: String, allowsRecording: Bool = true,
                 showsFloatingButton: Bool = true,
+                opensOnShake: Bool = false,
                 onFinish: @escaping () -> Void = {}) {
         self.appName = appName
         self.allowsRecording = allowsRecording
         self.showsFloatingButton = showsFloatingButton
+        self.opensOnShake = opensOnShake
         self.onFinish = onFinish
     }
 
@@ -74,8 +80,18 @@ public struct BeaconWalkthrough: View {
     }
 
     var pages: [WalkthroughContent] {
+        let gathered = "It picks up your version, your settings and what "
+            + "the app was doing, so you don't have to describe any of that. "
+            + "You write the part only you know."
         var all: [WalkthroughContent] = [
-            WalkthroughContent(
+            opensOnShake ? WalkthroughContent(
+                symbol: "iphone.radiowaves.left.and.right",
+                title: "Found something wrong? Shake your phone",
+                body: "Shake it anywhere in \(appName) to send us a bug, a feature "
+                    + "request or feedback. \(gathered)\n\nTry it now: the report "
+                    + "screen opens on top of this one, and Cancel brings you back "
+                    + "here. Nothing is sent unless you send it. Or press Next to skip.",
+                points: []) : WalkthroughContent(
                 symbol: nil,
                 title: "Found something wrong? \(PlatformWording.press) this button",
                 body: (showsFloatingButton
@@ -83,9 +99,7 @@ public struct BeaconWalkthrough: View {
                         + "\(appName), and you can drag it out of the way. "
                     : "Look for it next to Report a problem in \(appName). ")
                     + "\(PlatformWording.press) it to send us a bug, a feature request "
-                    + "or feedback. It picks up your version, your settings and what "
-                    + "the app was doing, so you don't have to describe any of that. "
-                    + "You write the part only you know.",
+                    + "or feedback. \(gathered)",
                 points: []),
 
             WalkthroughContent(

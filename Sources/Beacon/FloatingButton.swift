@@ -183,8 +183,12 @@ final class FloatingReportButton {
     #else
     private var window: UIWindow?
     private var sceneObserver: NSObjectProtocol?
+    /// Whether the host wants the button up. The sheet can also be opened by
+    /// a shake with the button off, and closing it must not put it up.
+    private var isWanted = false
 
     func show() {
+        isWanted = true
         if let window {
             window.isHidden = isReporting
             return
@@ -199,6 +203,7 @@ final class FloatingReportButton {
     }
 
     func hide() {
+        isWanted = false
         window?.isHidden = true
     }
 
@@ -223,11 +228,13 @@ final class FloatingReportButton {
         return true
     }
 
-    private func openReport() {
+    /// Opens the report sheet over whatever is on screen. The button, a
+    /// shake and the Developer menu all come here.
+    func openReport() {
         guard Beacon.isConfigured, !isReporting,
               let presenter = topViewController() else { return }
         isReporting = true
-        hide()
+        window?.isHidden = true
         var sheet: UIViewController?
         let host = UIHostingController(rootView:
             BeaconSheet(configuration: Beacon.configuration,
@@ -243,12 +250,14 @@ final class FloatingReportButton {
 
     private func reportClosed() {
         isReporting = false
-        show()
+        if isWanted { show() }
     }
 
     /// The app's own top-most screen, never the overlay.
     private func topViewController() -> UIViewController? {
-        let scene = window?.windowScene
+        let scene = window?.windowScene ?? UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first { $0.activationState == .foregroundActive }
         let appWindow = scene?.windows.first { $0 !== window && $0.isKeyWindow }
             ?? scene?.windows.first { $0 !== window && !$0.isHidden }
         var top = appWindow?.rootViewController

@@ -56,6 +56,17 @@ public enum DistributionChannel: String, Sendable, Equatable {
         case .testBuilds: self != .appStore
         }
     }
+
+    /// The Developer menu is for the builder: a build run from Xcode or
+    /// installed straight from the Mac, never TestFlight or the App Store,
+    /// unless the host says otherwise.
+    func offersDeveloperMenu(_ availability: DeveloperMenuAvailability) -> Bool {
+        switch availability {
+        case .automatic: self == .development
+        case .always: true
+        case .never: false
+        }
+    }
 }
 
 @MainActor
@@ -64,15 +75,16 @@ final class BeaconAvailability {
     static let shared = BeaconAvailability()
 
     private(set) var isOffered = false
+    private(set) var isDeveloperMenuOffered = false
 
-    func resolve(for audience: BeaconAudience) async {
-        if audience == .everyone {
-            isOffered = true
-            return
-        }
-        let channel = await DistributionChannel.current()
+    func resolve(for audience: BeaconAudience, developerMenu: DeveloperMenuAvailability) async {
+        // The App Store record is read only when an answer depends on it.
+        let needsChannel = audience != .everyone || developerMenu == .automatic
+        let channel = needsChannel ? await DistributionChannel.current() : .development
         isOffered = channel.offers(audience)
-        Beacon.log.info("this is a \(channel.rawValue) build; reporting is "
-                        + (isOffered ? "offered" : "not offered"), category: "beacon")
+        isDeveloperMenuOffered = channel.offersDeveloperMenu(developerMenu)
+        Beacon.log.info("this is a \(needsChannel ? channel.rawValue : "unchecked") build; reporting is "
+                        + (isOffered ? "offered" : "not offered") + "; the Developer menu is "
+                        + (isDeveloperMenuOffered ? "offered" : "not offered"), category: "beacon")
     }
 }
