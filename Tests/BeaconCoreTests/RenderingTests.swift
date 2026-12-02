@@ -124,7 +124,10 @@ struct RenderingTests {
     @Test func theReportIsMarkedAsNotAnonymous() {
         let draft = IssueRenderer.render(report(.bug(bug)), index: index)
         #expect(draft.body.contains("tester@example.com"))
-        #expect(draft.body.contains("agreed to be contacted"))
+        #expect(draft.body.contains("the account signed in when it was sent"))
+        #expect(draft.body.contains("| Signed in as | `tester@example.com` |"),
+                "the signed-in account is in the build details")
+        #expect(!draft.body.contains("Reported anonymously"))
     }
 }
 

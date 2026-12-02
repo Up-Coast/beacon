@@ -4,6 +4,7 @@
 import Testing
 import Foundation
 import BeaconCore
+@testable import BeaconGitHub
 @testable import BeaconUI
 
 private struct NoTransport: ReportTransport {
@@ -44,23 +45,45 @@ private func makeSession(host: Reporter? = .anonymous(deviceID: "abc"),
 @Suite("Who a report is from")
 struct IdentitySessionTests {
 
+    /// Criterion: entered once, never again. Saved values fill in the next report.
     @Test func whatWasGivenOnceIsFilledInOnTheNextSheet() {
         let store = makeStore()
         let first = makeSession(store: store)
+        first.allowsContact = true
         first.name = "Sam"
         first.contact = "sam@example.com"
         first.acceptConsent()
 
         let next = makeSession(store: store)
+        #expect(next.allowsContact)
         #expect(next.name == "Sam")
         #expect(next.contact == "sam@example.com")
         #expect(next.draftReport().reporter.displayName == "Sam")
         #expect(next.draftReport().reporter.contact == "sam@example.com")
     }
 
+    /// Criterion: the Developer menu's reset clears the saved name and email.
+    @Test func resettingBeaconsSettingsForgetsTheSavedNameAndEmail() {
+        let name = "beacon.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        let store = UserDefaultsReporterIdentityStore(defaults: defaults)
+        let first = makeSession(store: store)
+        first.allowsContact = true
+        first.name = "Sam"
+        first.acceptConsent()
+        #expect(store.load() != nil)
+
+        BeaconDefaults.removeAll(from: defaults)
+
+        #expect(store.load() == nil)
+        #expect(makeSession(store: store).name.isEmpty)
+    }
+
     @Test func clearingForgetsItOnThisDevice() {
         let store = makeStore()
         let session = makeSession(store: store)
+        session.allowsContact = true
         session.name = "Sam"
         session.contact = "sam@example.com"
         session.acceptConsent()
@@ -71,29 +94,77 @@ struct IdentitySessionTests {
         #expect(session.draftReport().reporter.displayName == nil)
     }
 
-    @Test func aNameTheHostSuppliesWinsOverTheRememberedOne() {
+    /// Criterion: contact goes in the report only when the box is checked;
+    /// unchecked with nobody signed in, the report is anonymous.
+    @Test func theContactGoesOnlyWhenTheBoxIsChecked() {
+        let session = makeSession()
+        #expect(!session.allowsContact, "unchecked by default")
+        session.name = "Sam"
+        session.contact = "sam@example.com"
+
+        let unchecked = session.draftReport().reporter
+        #expect(unchecked.isAnonymous)
+        #expect(unchecked.displayName == nil)
+        #expect(unchecked.contact == nil)
+
+        session.allowsContact = true
+        #expect(session.draftReport().reporter.contact == "sam@example.com")
+        #expect(session.draftReport().reporter.displayName == "Sam")
+    }
+
+    /// Criterion: a signed-in account is included and disclosed; the
+    /// report is not anonymous, and its contact still waits on the box.
+    @Test func aSignedInAccountIsNamedAndTheReportIsNotAnonymous() {
         let store = makeStore()
-        store.save(ReporterIdentity(name: "Remembered", email: "r@example.com", decided: true))
-        let host = Reporter(accountID: "pat", displayName: "Pat", contact: "pat@example.com")
+        let host = Reporter(accountID: "pat@example.com", displayName: "Pat", contact: "pat@example.com")
         let session = makeSession(host: host, store: store)
 
-        #expect(!session.asksForIdentity)
-        #expect(session.draftReport().reporter.displayName == "Pat")
+        #expect(session.signedInAccount == "pat@example.com")
+        #expect(session.words.signedInNote(accountID: "pat@example.com").contains("pat@example.com"))
+        let report = session.draftReport()
+        #expect(!report.reporter.isAnonymous)
+        #expect(report.reporter.displayName == "Pat")
+        #expect(report.reporter.contact == nil, "not contactable until the box is checked")
+        let body = IssueRenderer.render(report, index: nil).body
+        #expect(body.contains("| Signed in as | `pat@example.com` |"))
+        #expect(!body.contains("Reported anonymously"))
+
+        session.allowsContact = true
         #expect(session.draftReport().reporter.contact == "pat@example.com")
     }
 
-    @Test func stayingAnonymousIsAChoiceAndItIsKept() {
-        let store = makeStore()
-        let session = makeSession(store: store)
+    /// Criterion: on the relay route, unchecked sends `anonymous` with no
+    /// contact; checked carries the email as `contact`.
+    @Test func theRelayPayloadFollowsTheContactChoice() {
+        let relay = RelayTransport(endpoint: URL(string: "https://example.invalid/beacon")!, appToken: "t")
+        func payload(_ session: FeedbackSession) -> [String: Any] {
+            let report = session.draftReport()
+            return relay.payload(for: ReportSubmission(
+                report: report, issue: IssueRenderer.render(report, index: nil), attachments: []))
+        }
+        let session = makeSession()
         session.name = "Sam"
-        session.chooseToSendWithoutName()
+        session.contact = "sam@example.com"
+        let anonymous = payload(session)
+        #expect(anonymous["anonymous"] as? Bool == true)
+        #expect(anonymous["contact"] == nil)
+        #expect((anonymous["body"] as? String)?.contains("Sam") == false)
 
-        #expect(session.draftReport().reporter.displayName == nil)
-        #expect(session.draftReport().reporter.contact == nil)
-        #expect(session.draftReport().reporter.isAnonymous)
-        let next = makeSession(store: store)
-        #expect(next.sendsWithoutName)
-        #expect(next.draftReport().reporter.displayName == nil)
+        session.allowsContact = true
+        let named = payload(session)
+        #expect(named["contact"] as? String == "sam@example.com")
+        #expect((named["body"] as? String)?.contains("Reported by **Sam**") == true)
+    }
+
+    /// Criterion: GitHub is opt-in. No sign-in is offered unless the app passed a GitHub account.
+    @Test func gitHubSignInIsOfferedOnlyWhenTheAppTurnedItOn() {
+        let session = makeSession()
+        #expect(!session.offersGitHubSignIn(nil))
+        #expect(session.offersGitHubSignIn(GitHubAccount(clientID: "c", service: "beacon.test.\(UUID().uuidString)")))
+    }
+
+    @Test func anAnonymousInstallHasNoAccountToName() {
+        #expect(makeSession().signedInAccount == nil)
     }
 
     @Test func nothingBlocksAReportWithNoName() {
@@ -107,7 +178,6 @@ struct IdentitySessionTests {
         let session = makeSession()
         session.name = "Typed"
         session.adoptGitHub(Reporter(accountID: "octocat", displayName: "Mona", contact: "@octocat"))
-        #expect(!session.asksForIdentity)
         #expect(session.draftReport().reporter.accountID == "octocat")
         #expect(session.draftReport().reporter.displayName == "Mona")
     }

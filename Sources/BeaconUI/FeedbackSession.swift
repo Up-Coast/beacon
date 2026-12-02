@@ -16,6 +16,7 @@ import BeaconCore
 import BeaconDiagnostics
 import BeaconIntelligence
 import BeaconCapture
+import BeaconGitHub
 import UniformTypeIdentifiers
 
 @MainActor
@@ -49,15 +50,15 @@ public final class FeedbackSession {
     public var impact: Impact = .slowed
     public var areaID: String?
     public var attachments: [Attachment] = []
-    /// The optional "how can we reach you?" answer. Rides on the report
-    /// as the reporter's contact when it isn't empty.
+    /// The email typed under "You can contact me". Rides on the report as
+    /// the reporter's contact only while that box is checked.
     public var contact = ""
-    /// The optional name, remembered on this device with the contact when
-    /// the host's reporter is anonymous.
+    /// The name typed under "You can contact me", remembered on this device
+    /// with the email.
     public var name = ""
-    /// The reporter chose to send without a name or email. Explicit, and
-    /// remembered, so it is not asked again as if new.
-    public private(set) var sendsWithoutName = false
+    /// "You can contact me for more information". Unchecked until the
+    /// reporter checks it; remembered, with the name and email, for next time.
+    public var allowsContact = false
     /// What went wrong with the last files added by choosing or dropping.
     public private(set) var attachmentProblem: String?
 
@@ -103,11 +104,10 @@ public final class FeedbackSession {
         self.archive = ReportArchive(directory: configuration.reportArchiveDirectory)
         self.reporter = configuration.currentReporter()
         self.contact = reporter?.contact ?? ""
-        if reporter?.acceptsRememberedIdentity == true,
-           let remembered = configuration.identityStore.load() {
+        if let remembered = configuration.identityStore.load() {
             name = remembered.name
             contact = remembered.email
-            sendsWithoutName = remembered.decided && remembered.isEmpty
+            allowsContact = remembered.allowsContact
         }
 
         if reporter == nil {
@@ -138,37 +138,36 @@ public final class FeedbackSession {
 
     // MARK: Moving through the steps
 
-    /// Whether the host's reporter is anonymous, so the sheet asks for a
-    /// name and email. A reporter the host names is never asked.
-    public var asksForIdentity: Bool { reporter?.acceptsRememberedIdentity == true }
+    /// Whether the sheet offers "You can contact me for more information".
+    /// Every reporter gets it, signed in or not, except on the GitHub route,
+    /// where the GitHub account already is the way to reach them.
+    public var offersContactChoice: Bool { reporter != nil && words.asksForContact }
+
+    /// The signed-in account the sheet must name, so the reporter knows the
+    /// report is not anonymous. Nil for an anonymous install.
+    public var signedInAccount: String? {
+        guard let reporter, !reporter.isAnonymous else { return nil }
+        return reporter.accountID
+    }
+
+    /// Whether the sheet offers GitHub sign-in: only when the app turned it
+    /// on by passing a GitHub account, and nobody is signed in already.
+    public func offersGitHubSignIn(_ account: GitHubAccount?) -> Bool {
+        account != nil && signedInAccount == nil
+    }
 
     /// Keep what the reporter typed, so the next report starts filled in.
     func rememberIdentity() {
-        guard asksForIdentity else { return }
+        guard offersContactChoice else { return }
         configuration.identityStore.save(ReporterIdentity(
-            name: sendsWithoutName ? "" : name,
-            email: sendsWithoutName ? "" : contact,
-            decided: true))
-    }
-
-    /// "Send without my name": an explicit choice, kept.
-    public func chooseToSendWithoutName() {
-        name = ""
-        contact = ""
-        sendsWithoutName = true
-        rememberIdentity()
-    }
-
-    /// Typing a name or email again after choosing to send without.
-    public func chooseToAddName() {
-        sendsWithoutName = false
+            name: name, email: contact, decided: true, allowsContact: allowsContact))
     }
 
     /// Forget the name and email, here and on this device.
     public func clearIdentity() {
         name = ""
         contact = ""
-        sendsWithoutName = false
+        allowsContact = false
         configuration.identityStore.clear()
     }
 
@@ -178,7 +177,7 @@ public final class FeedbackSession {
         reporter = account
         name = ""
         contact = account.contact ?? ""
-        sendsWithoutName = false
+        allowsContact = false
         if configuration.consentStore.needsAcceptance(
             accountID: account.accountID, notice: notice), step == .pickKind || step == .consent {
             step = .consent
@@ -372,16 +371,25 @@ public final class FeedbackSession {
             review: review)
     }
 
-    /// The session's reporter, carrying the contact they typed, if any.
+    /// The session's reporter, carrying the name and email they typed only
+    /// when they checked "You can contact me". Unchecked, an anonymous
+    /// install stays anonymous and a signed-in account goes without a
+    /// way to reach them.
     var reporterWithContact: Reporter {
         let sender = reporter ?? Reporter(accountID: "unknown")
-        if sender.acceptsRememberedIdentity {
-            return sender.carrying(ReporterIdentity(name: sendsWithoutName ? "" : name,
-                                                    email: sendsWithoutName ? "" : contact))
+        guard offersContactChoice else {
+            var typed = sender
+            typed.contact = ReporterIdentity.clean(contact)
+            return typed
         }
-        var typed = sender
-        typed.contact = ReporterIdentity.clean(contact)
-        return typed
+        let typed = ReporterIdentity(name: name, email: contact)
+        if sender.acceptsRememberedIdentity {
+            return allowsContact ? sender.carrying(typed) : sender
+        }
+        var signedIn = sender
+        signedIn.contact = allowsContact ? typed.cleanEmail : nil
+        if allowsContact, let typedName = typed.cleanName { signedIn.displayName = typedName }
+        return signedIn
     }
 
     /// Stable for the whole session, so the reference the reporter is shown

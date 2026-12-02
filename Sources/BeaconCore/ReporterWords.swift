@@ -103,30 +103,33 @@ public struct ReporterWords: Sendable, Equatable {
 
     // MARK: Who it is from
 
+    /// The checkbox that shows the name and email fields. Unchecked, and
+    /// with no signed-in account, the report goes anonymously.
+    public var contactCheckbox: String { "You can contact me for more information" }
+
     /// The line above the name and email fields.
     public var identityLabel: String {
-        "Your name and email, so we can follow up. We remember them on this device."
+        "We remember these on this device, so you only type them once."
     }
 
     public var nameLabel: String { "Name" }
     public var emailLabel: String { "Email" }
-    public var withoutNameButton: String { "Send without my name" }
     public var forgetButton: String { "Forget them" }
-    public var withoutNameNote: String {
-        "Your report will go without your name or email. You can add them any time."
+
+    /// Said plainly when the app has someone signed in: the report is not
+    /// anonymous, and the sheet must not let it seem so.
+    public func signedInNote(accountID: String) -> String {
+        "You're signed in as \(accountID), so the team will see that this report came from that account."
     }
-    public var addNameButton: String { "Add my name" }
+
+    /// Said when nobody is signed in and the box is unchecked.
+    public var anonymousNote: String {
+        "This report goes without your name or email."
+    }
 
     /// Whether the sheet asks how to reach the reporter. A GitHub account
     /// already is a way to reach someone; everywhere else it is optional.
     public var asksForContact: Bool { !isGitHub }
-
-    public var contactLabel: String { "How can we reach you? (optional)" }
-
-    public var contactHint: String {
-        "An email or a phone number, if you'd like us to be able to ask you about this. "
-            + "Leave it empty and your report is sent without one."
-    }
 
     // MARK: After sending
 
@@ -201,9 +204,9 @@ public struct ReporterWords: Sendable, Equatable {
     /// Beacon, not where the report goes.
     public func everySentence(organizationName: String = "the Harbour team") -> [String] {
         var sentences = [
-            from(.anonymous(deviceID: "test")), contactLabel, contactHint, sentToTeam,
-            identityLabel, nameLabel, emailLabel, withoutNameButton, forgetButton,
-            withoutNameNote, addNameButton,
+            from(.anonymous(deviceID: "test")), sentToTeam,
+            contactCheckbox, identityLabel, nameLabel, emailLabel, forgetButton,
+            signedInNote(accountID: "sam"), anonymousNote,
             deliveryRefused, couldNotReach, noReporterTitle, noReporterSubtitle, notReachable,
             refusal(status: 413), refusal(status: 429),
         ]

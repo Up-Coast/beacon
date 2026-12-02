@@ -17,11 +17,29 @@ public struct ReporterIdentity: Codable, Sendable, Equatable {
     /// True once the reporter has been asked and answered, even with
     /// nothing, so the question is not put to them again as if new.
     public var decided: Bool
+    /// Whether "You can contact me for more information" was checked last
+    /// time, so the next report starts the same way.
+    public var allowsContact: Bool
 
-    public init(name: String = "", email: String = "", decided: Bool = false) {
+    public init(name: String = "", email: String = "", decided: Bool = false,
+                allowsContact: Bool = false) {
         self.name = name
         self.email = email
         self.decided = decided
+        self.allowsContact = allowsContact
+    }
+
+    private enum CodingKeys: String, CodingKey { case name, email, decided, allowsContact }
+
+    /// Older records have no `allowsContact`: one that kept a name or email
+    /// came from someone who gave them to be reached.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        name = try c.decode(String.self, forKey: .name)
+        email = try c.decode(String.self, forKey: .email)
+        decided = try c.decode(Bool.self, forKey: .decided)
+        allowsContact = try c.decodeIfPresent(Bool.self, forKey: .allowsContact)
+            ?? !(Self.clean(name) == nil && Self.clean(email) == nil)
     }
 
     /// The name with surrounding space removed; nil when empty.

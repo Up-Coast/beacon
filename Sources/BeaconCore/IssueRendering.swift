@@ -147,7 +147,7 @@ public enum IssueRenderer {
             out.append("")
         }
 
-        out += contextSections(report.context)
+        out += contextSections(report.context, reporter: report.reporter)
 
         if let review, review.source != .unavailable, !review.questions.isEmpty {
             out.append("## Checked before sending")
@@ -270,7 +270,7 @@ public enum IssueRenderer {
         return out
     }
 
-    static func contextSections(_ context: ReportContext) -> [String] {
+    static func contextSections(_ context: ReportContext, reporter: Reporter) -> [String] {
         var out: [String] = []
         out.append("<details>")
         out.append("<summary>App, machine and settings</summary>")
@@ -280,6 +280,9 @@ public enum IssueRenderer {
         out.append("| App | \(context.app.name) \(context.app.versionAndBuild) |")
         if let commit = context.app.commit {
             out.append("| Built from | `\(commit)` |")
+        }
+        if !reporter.isAnonymous {
+            out.append("| Signed in as | `\(reporter.accountID)` |")
         }
         out.append("| System | \(context.environment.operatingSystem) \(context.environment.osVersion) |")
         out.append("| Machine | \(context.environment.deviceModel) (\(context.environment.architecture)) |")
@@ -375,9 +378,10 @@ public enum IssueRenderer {
                 + (reach.map { "they can be reached at **\($0)**." }
                     ?? "they left no way to reach them.")
         }
-        return "Reported by **\(reporter.displayName ?? reporter.accountID)** "
-            + "(`\(reporter.accountID)`) \u{2014} they agreed to be contacted about this."
-            + (reach.map { " Reach them at **\($0)**." } ?? "")
+        let who = "Reported by **\(reporter.displayName ?? reporter.accountID)** "
+            + "(`\(reporter.accountID)`), the account signed in when it was sent \u{2014} "
+        return who + (reach.map { "they agreed to be contacted about this. Reach them at **\($0)**." }
+            ?? "they did not ask to be contacted.")
     }
 
     /// The block triage parses. Kept as an HTML comment so it never shows

@@ -39,14 +39,7 @@ struct FormStepView: View {
                     AttachmentsView(session: session, dropTargeted: dropTargeted)
                 }
 
-                if session.asksForIdentity {
-                    IdentityBlock(session: session, gitHubAccount: gitHubAccount)
-                } else if session.words.asksForContact {
-                    FieldBlock(label: session.words.contactLabel, hint: session.words.contactHint) {
-                        TextField("", text: $session.contact)
-                            .textFieldStyle(.plain)
-                    }
-                }
+                IdentityBlock(session: session, gitHubAccount: gitHubAccount)
 
                 if !session.blockingIssues.isEmpty {
                     GroupBox {
