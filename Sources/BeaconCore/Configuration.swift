@@ -99,10 +99,28 @@ public struct BeaconConfiguration: Sendable {
     public var identityStore: any ReporterIdentityStoring
 
     /// Whether Beacon shows its floating report button above the app's
-    /// windows. On by default, because a report button buried in Settings
-    /// is a button nobody presses. Turn it off when the app offers
-    /// reporting only from its own menu or settings.
+    /// windows. On by default on macOS, because a report button buried in
+    /// Settings is a button nobody presses. Off by default on iOS, where a
+    /// shake opens the sheet instead. Turn it on or off for either.
     public var showsFloatingButton: Bool
+
+    /// The floating button's default: on for macOS, off for iOS.
+    public static let defaultShowsFloatingButton: Bool = {
+        #if os(iOS)
+        false
+        #else
+        true
+        #endif
+    }()
+
+    /// Shake to report's default: on for iOS. A Mac has nothing to shake.
+    public static let defaultOpensReportOnShake: Bool = {
+        #if os(iOS)
+        true
+        #else
+        false
+        #endif
+    }()
 
     /// How many points higher than its usual spot the floating button sits,
     /// so it clears a bar along the bottom of the app's window or screen
@@ -118,9 +136,8 @@ public struct BeaconConfiguration: Sendable {
     /// it sends without the person pressing anything. See `PrivateDelivery`.
     public var privateDelivery: PrivateDelivery?
 
-    /// Whether shaking the phone opens the report sheet. Off by default.
-    /// When on, the floating button is not shown, and the walkthrough says
-    /// to shake instead. iOS only: a Mac has nothing to shake.
+    /// Whether shaking the phone opens the report sheet. On by default on
+    /// iOS, and the walkthrough then says to shake. Ignored on macOS.
     public var opensReportOnShake: Bool
 
     /// The Developer menu: which builds offer it and what is in it. See
@@ -142,10 +159,10 @@ public struct BeaconConfiguration: Sendable {
                 consentStore: any ConsentStoring = UserDefaultsConsentStore(),
                 identityStore: any ReporterIdentityStoring = UserDefaultsReporterIdentityStore(),
                 reportArchiveDirectory: URL? = nil,
-                showsFloatingButton: Bool = true,
+                showsFloatingButton: Bool = BeaconConfiguration.defaultShowsFloatingButton,
                 floatingButtonBottomOffset: Double = 0,
                 privateDelivery: PrivateDelivery? = nil,
-                opensReportOnShake: Bool = false,
+                opensReportOnShake: Bool = BeaconConfiguration.defaultOpensReportOnShake,
                 developerMenu: DeveloperMenuConfiguration = DeveloperMenuConfiguration()) {
         self.app = app
         self.organizationName = organizationName

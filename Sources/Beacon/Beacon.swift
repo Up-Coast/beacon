@@ -55,7 +55,7 @@ public enum Beacon {
         Task {
             await BeaconAvailability.shared.resolve(
                 for: audience, developerMenu: configuration.developerMenu.effectiveAvailability)
-            if isOffered && configuration.showsFloatingButton && !ShakeToReport.isActive(configuration) {
+            if isOffered && configuration.showsFloatingButton {
                 FloatingReportButton.shared.show()
             } else {
                 FloatingReportButton.shared.hide()
@@ -175,16 +175,26 @@ public extension View {
         }
     }
 
-    /// Present the walkthrough, and remember that it was shown.
-    func beaconWalkthroughSheet(isPresented: Binding<Bool>) -> some View {
-        sheet(isPresented: isPresented) {
-            BeaconWalkthrough(appName: Beacon.configuration.app.name,
-                             allowsRecording: Beacon.configuration.allowsScreenRecording,
-                             showsFloatingButton: Beacon.configuration.showsFloatingButton,
-                             opensOnShake: ShakeToReport.isActive(Beacon.configuration)) {
+    /// Show the walkthrough card over this view, and remember that it was
+    /// shown once it is closed. Put it on the app's root view, so the card
+    /// floats over the whole app.
+    func beaconWalkthrough(isPresented: Binding<Bool>) -> some View {
+        modifier(BeaconWalkthroughOverlay(isPresented: isPresented) {
+            let configuration = Beacon.configuration
+            return BeaconWalkthrough(
+                appName: configuration.app.name,
+                wayIn: ReportWayIn(opensOnShake: ShakeToReport.isActive(configuration),
+                                   showsFloatingButton: configuration.showsFloatingButton)) {
                 Beacon.markWalkthroughSeen()
+                isPresented.wrappedValue = false
             }
-        }
+        })
+    }
+
+    @available(*, deprecated, renamed: "beaconWalkthrough(isPresented:)",
+               message: "The walkthrough is a card over the app now, not a sheet.")
+    func beaconWalkthroughSheet(isPresented: Binding<Bool>) -> some View {
+        beaconWalkthrough(isPresented: isPresented)
     }
 
     /// Show the walkthrough once, the first time this view appears. Put it
@@ -200,7 +210,7 @@ struct FirstRunWalkthrough: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .beaconWalkthroughSheet(isPresented: $showing)
+            .beaconWalkthrough(isPresented: $showing)
             // Keyed on availability, so a test build that settles after
             // this view appears still shows the walkthrough once.
             .task(id: Beacon.isOffered) {

@@ -2,9 +2,9 @@
 // host's own windows, so a tester can report from wherever they are
 // instead of digging through Settings for a menu item.
 //
-// It is on unless the host turns it off with `showsFloatingButton: false`,
-// and Beacon puts it up itself once reporting is offered. The host adds
-// nothing to its views for it. Pressing it opens the report sheet in a
+// It is on by default on macOS and off on iOS, where a shake opens the
+// sheet; `showsFloatingButton` turns it on or off. Beacon puts it up itself
+// once reporting is offered. The host adds nothing to its views for it. Pressing it opens the report sheet in a
 // window of its own; the button hides while the sheet is open, so it never
 // lands in the sheet's own screenshot.
 

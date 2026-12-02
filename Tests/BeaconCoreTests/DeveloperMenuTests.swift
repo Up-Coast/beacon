@@ -74,3 +74,18 @@ struct DeveloperMenuTests {
         #expect(DeveloperMenuConfiguration(plans: [paid]).effectiveAvailability == .automatic)
     }
 }
+
+@Suite("Which way in each platform has by default")
+struct ReportWayInDefaultsTests {
+    /// Criterion: no floating button on iOS by default (shake replaces it);
+    /// macOS keeps its button.
+    @Test func theFloatingButtonDefaultFollowsThePlatform() {
+        #if os(iOS)
+        #expect(!BeaconConfiguration.defaultShowsFloatingButton)
+        #expect(BeaconConfiguration.defaultOpensReportOnShake)
+        #else
+        #expect(BeaconConfiguration.defaultShowsFloatingButton)
+        #expect(!BeaconConfiguration.defaultOpensReportOnShake)
+        #endif
+    }
+}
