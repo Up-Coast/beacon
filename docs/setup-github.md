@@ -1,6 +1,6 @@
 # Setup: the GitHub path
 
-*Last updated: 2026-10-13*
+*Last updated: 2026-12-02*
 
 Reports become labelled issues in your app's GitHub repository. The app files them itself through Beacon's in-app report sheet, under each tester's own GitHub account. A Claude session or a GitHub Actions workflow works the issues. The Beacon page and its dashboard are optional.
 
@@ -131,10 +131,10 @@ GitHub runs scheduled workflows only from the default branch. In a public reposi
     }
     ```
 
-    The sheet asks a tester who is not signed in to sign in to GitHub, and shows the code and the GitHub page itself. `audience: .testBuilds` hides the report button and the walkthrough in App Store builds. Pass `.everyone` to show them in every build. If GitHub cannot be reached, the report is kept on the device and the tester is told where.
+    The sheet asks a tester who is not signed in to sign in to GitHub, and shows the code and the GitHub page itself. GitHub sign-in is offered only because you pass a `GitHubAccount`; without one the sheet never mentions GitHub. `audience: .testBuilds` hides the report button and the walkthrough in App Store builds. Pass `.everyone` to show them in every build. If GitHub cannot be reached, the report is kept on the device and the tester is told where.
 
 3. Put the sheet in. Use `BeaconReportButton()` anywhere, or `.beaconReportSheet(isPresented:)` on your own button.
-4. Add `.beaconWalkthroughOnFirstRun()` to your main view. New testers see how to report, once.
+4. Add `.beaconWalkthroughOnFirstRun()` to your root view. New testers see one card, once, that says how to report.
 5. Generate the app map that fills the sheet's "which part of the app" picker. Run this from your app's repository:
 
     ```bash

@@ -2,7 +2,7 @@
 
 # Beacon
 
-*Last updated: 2026-10-15*
+*Last updated: 2026-12-02*
 
 Beacon is bug, feature-request and feedback reporting for macOS 26 and iOS 26 apps, and for websites. A tester presses a button in your app, and the report arrives with the app version, build, device and, from the in-app sheet, the app's log, screenshots and a screen recording. A Claude session then works each report by a written triage policy: it reproduces it, fixes what is small, and explains the rest.
 
@@ -63,9 +63,11 @@ import Beacon
 Beacon.configure(BeaconConfiguration(
     app: AppIdentity.mainBundle(),
     organizationName: "the Harbour team",
-    currentReporter: { Reporter(accountID: "tester@example.com") },
-    transport: LocalBundleTransport(folderProvider: { nil })))
+    currentReporter: { .anonymous() },
+    transport: RelayTransport(endpoint: relayURL, appToken: relayToken)))
 ```
+
+On iOS, shaking the phone opens the report sheet. On macOS, a Beacon button floats in the corner of the window. To add your own button as well:
 
 ```swift
 BeaconReportButton()
@@ -75,7 +77,11 @@ BeaconReportButton()
 swift run beacon-index --source . --output Resources/BeaconIndex.json --app-name Harbour
 ```
 
-The [Quickstart](docs/quickstart.md) has the full steps. The two setup paths, Claude-only and GitHub, are compared in the [documentation index](docs/README.md#two-setup-paths).
+The [Quickstart](docs/quickstart.md) has the full steps. The relay is the default route for the in-app sheet, and GitHub sign-in is opt-in. The setup paths are compared in the [documentation index](docs/README.md#three-setup-paths).
+
+In every build, App Store included, put the version line in Settings: `BeaconVersionLabel()` shows `Version 1.4 (212)`.
+
+In builds you run yourself, `BeaconDeveloperMenuLink()` adds the Developer menu: run onboarding again, switch plans, build details, health checks, report a problem and reset to a fresh install. A report you file from your own build is marked `from-builder` and built straight away. See [Options](docs/options.md#the-developer-menu).
 
 ## What is in this repository
 

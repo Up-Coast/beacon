@@ -1,6 +1,6 @@
 # How Beacon reports get triaged
 
-*Last updated: 2026-11-05*
+*Last updated: 2026-12-02*
 
 This is Beacon's triage policy: the app files reports, and this document decides what happens to them. An agent follows it unattended, so every rule is a rule, not a preference. Where a judgement call cannot be avoided, the rule names it and states the safe answer.
 
@@ -147,13 +147,23 @@ Choose one level higher when any of these is true:
 
 Impact and severity often disagree, and the disagreement is worth noticing. Several `impact:blocked` reports on a `severity:low` issue usually mean the workaround is harder to find than somebody thought.
 
+## A report from the builder
+
+A report labelled `from-builder` was filed by the app's builder from their own development build. It is approved work, the same as a report the owner approved on the board.
+
+Without `hold`, it skips gates 2 and 4 and the rule that a feature or change request waits for the owner. Triage files it, labels it `triaged`, sets status `todo` and column `upnext`, and the worker builds it. It is never labelled `needs-human` and never waits on the builder's decision. Gate 1 still applies to a bug only when nothing in it says what to change; then it is `needs-info` like any other report.
+
+With `hold` as well, the builder said "Hold this, don't build yet". Triage files it, labels it `triaged`, and leaves it in To Triage for the builder to move. It is never built until they do.
+
+The app adds `from-builder` only on a development build and only while its `buildsBuilderReportsImmediately` setting is on, which is the default. A TestFlight or App Store report never carries it.
+
 ## Tasks only a person can do
 
 Triage reads every ticket for work an agent is not allowed or able to do: a live purchase or refund, moving money, signing in or creating an account, entering a secret, using a physical device, or a legal or business sign-off. Such a ticket is triaged as usual, and it also gets the flag `Waiting for human` (the label `flag:waiting-for-human` on the issue). The flag marks the ticket as the owner's, so it can be moved to Backlog or To do without ticking anything, and the worker never starts it.
 
 ## The labels
 
-Set by the app: `beacon`, `type:bug|feature-request|change-request|feedback|feedback-document`, `impact:blocked|slowed|irritating|noticed`, `area:<id>`.
+Set by the app: `beacon`, `type:bug|feature-request|change-request|feedback|feedback-document`, `impact:blocked|slowed|irritating|noticed`, `area:<id>`, `from-builder` and `hold` (see [A report from the builder](#a-report-from-the-builder)).
 
 Set by triage: `severity:*`, `red-main`, `needs-info`, `cannot-reproduce`, `expectation-mismatch`, `working-as-intended`, `auto-fixed`, `needs-human`, `triaged`, `split` (a feedback document that has been broken into tickets).
 

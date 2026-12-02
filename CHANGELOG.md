@@ -1,0 +1,36 @@
+# Changelog
+
+*Last updated: 2026-12-02*
+
+Each entry is the text of that version's GitHub release.
+
+## 0.16.0 (not released yet)
+
+A shared Developer menu and version line, shake to report on iOS, a one-card walkthrough, a plainer choice about who a report is from, and reports from the builder's own build that are built straight away.
+
+### Added
+
+- **Version line.** `BeaconVersionLabel()` shows `Version 1.4 (212)` from the app's bundle. Put it in Settings in every build, App Store included. `AppIdentity.versionLine` is the same text.
+- **Developer menu.** `BeaconDeveloperMenuLink()` and `BeaconDeveloperMenu` give every app the same menu: run onboarding again, a plan switcher, build details, health checks, report a problem, and reset to a fresh install. You fill `developerMenu: DeveloperMenuConfiguration(...)` on `BeaconConfiguration`.
+- **When the Developer menu is offered.** `Beacon.isDeveloperMenuOffered` is true only in builds run from Xcode or installed straight from the Mac. `developerMenu.availability` can be `.automatic`, `.always` or `.never`.
+- **Plan override.** `Beacon.developerEntitlementOverride` and `Beacon.developerPlan` let your subscription code act on the plan picked in the menu. The plan marked `isDefaultForDevelopment` applies until the builder picks another. Both are nil in TestFlight and App Store builds.
+- **Shake to report.** On iOS, shaking the phone opens the report sheet. `opensReportOnShake` turns it off.
+- **Reports from the builder.** A report filed from a development build carries the label `from-builder` and is built straight away. The sheet's "Hold this, don't build yet" adds `hold`, and the report waits. `buildsBuilderReportsImmediately` is on by default; set it to `false` to triage those reports like any tester's. The relay passes both labels on, and `Scripts/beacon-labels.sh` creates them.
+- **A signed-in account is named.** When `currentReporter` returns a signed-in account, the sheet says the team will see it, and the report lists it under Signed in as.
+- `Beacon.resetBeaconSettings()` clears every setting Beacon keeps on the device.
+
+### Changed
+
+- **The walkthrough is one card.** It floats over the app with the app dimmed behind it, carries Beacon's name, mark and blue, says how to report in this app, and links to what is collected. Show it with `.beaconWalkthrough(isPresented:)` or `.beaconWalkthroughOnFirstRun()`. `.beaconWalkthroughSheet(isPresented:)` still works and is deprecated.
+- **No floating button on iOS by default.** `showsFloatingButton` now defaults to `false` on iOS, where a shake opens the sheet. It stays `true` on macOS.
+- **One contact checkbox.** "You can contact me for more information" replaces "Send without my name" and the "How can we reach you?" field. It starts unchecked. Checked, the name and email fields appear and go in the report. The name, email and choice are saved on the device and filled in next time.
+- **GitHub sign-in is opt-in.** It was already offered only when you pass a `GitHubAccount`; the docs now say so and lead with the relay.
+- A signed-in reporter who did not check the box is written on the issue as not asking to be contacted.
+
+### Upgrading
+
+- On iOS, if you want the floating button back, pass `showsFloatingButton: true`.
+- Put `.beaconWalkthroughOnFirstRun()` on your root view, so the card floats over the whole app.
+- Run `Scripts/beacon-labels.sh <owner/repo>` again to create `from-builder` and `hold`.
+- Redeploy the relay from `Relay/` when you next update it, so it passes `from-builder` and `hold` on. Until then it drops them, and those reports are triaged like any tester's.
+- `ReporterWords.contactLabel`, `contactHint`, `withoutNameButton`, `withoutNameNote` and `addNameButton` are gone, with `FeedbackSession.sendsWithoutName`, `chooseToSendWithoutName()`, `chooseToAddName()` and `asksForIdentity`.

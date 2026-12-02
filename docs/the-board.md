@@ -1,6 +1,6 @@
 # The dashboard
 
-*Last updated: 2026-11-05*
+*Last updated: 2026-12-02*
 
 The dashboard is where the owner reads every report from every app on the Beacon page, and what happened to each. One page serves all your apps: each app has its own tab, with its own counts. The pickup writes the outcomes. The one thing you write is your decision on work that waits on a person.
 
@@ -145,6 +145,10 @@ Under your note in Your changes, **Add images** attaches screenshots or mockups 
 ## Ticket numbers
 
 Every report with a GitHub issue shows as the app's prefix and the issue number, such as `UCP-163`. The prefix is two or three capital letters: the initials of the app's name (Up Coast platform is `UCP`), or its first three letters when the name is one word (Neori is `NEO`). The number is the issue number, so it runs in order within each app. A report the pickup has not yet filed shows its `BN-` reference until it has an issue.
+
+## Reports from the builder
+
+A report you filed from your own development build carries the label `from-builder`. It arrives in To do and the worker builds it, without waiting for you. One you marked "Hold this, don't build yet" also carries `hold` and waits in To Triage until you move it. See [Reports from the builder](options.md#reports-from-the-builder).
 
 ## Waiting for human
 

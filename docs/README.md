@@ -1,6 +1,6 @@
 # Beacon documentation
 
-*Last updated: 2026-10-21*
+*Last updated: 2026-12-02*
 
 Beacon puts a report button in your macOS or iOS app. Testers use it to send bugs, feature requests and feedback, and a Claude session works each report by a written triage policy.
 
@@ -26,23 +26,23 @@ Pick one of three ways.
 
 Choose one per app. Every account, token and page involved is yours.
 
-| | Claude-only path | GitHub path | Relay |
+| | Claude-only path | Relay | GitHub path |
 |---|---|---|---|
-| **Fits** | A team with a Claude organization that does not use GitHub | A team that tracks work in GitHub, with testers who have GitHub accounts | A team that tracks work in GitHub, hearing from an app's users |
-| **Reports go to** | Your Beacon page, a Claude artifact | Labelled issues in your repository | Labelled issues in your private repository, filed by a relay you run |
-| **Testers report from** | The Beacon page, opened by the button in your app | The in-app sheet, the Beacon page, or both | The in-app sheet |
-| **Testers need** | Access to your Beacon page | For the sheet, a GitHub account with access to the repository. For the page, access to the page. | Nothing. They never see GitHub |
-| **A report carries** | App and device details from the link, plus what the tester writes and the images they add | From the sheet, also the app's log, settings, folder layout, screenshots, a screen recording and files | The same as the sheet on the GitHub path, and a way to reach the tester if they leave one |
+| **Fits** | A team with a Claude organization that does not use GitHub | A team that tracks work in GitHub, hearing from an app's users | A team that tracks work in GitHub, with testers who have GitHub accounts |
+| **Reports go to** | Your Beacon page, a Claude artifact | Labelled issues in your private repository, filed by a relay you run | Labelled issues in your repository |
+| **Testers report from** | The Beacon page, opened by the button in your app | The in-app sheet | The in-app sheet, the Beacon page, or both |
+| **Testers need** | Access to your Beacon page | Nothing. They never see GitHub | For the sheet, a GitHub account with access to the repository. For the page, access to the page. |
+| **A report carries** | App and device details from the link, plus what the tester writes and the images they add | The same as the sheet on the GitHub path, and a way to reach the tester if they leave one | From the sheet, also the app's log, settings, folder layout, screenshots, a screen recording and files |
 | **The dashboard** | Included | Optional | Optional |
-| **Setup** | [Setup: the Claude-only path](setup-claude-only.md) | [Setup: the GitHub path](setup-github.md) | [Setup: the relay](setup-relay.md) |
+| **Setup** | [Setup: the Claude-only path](setup-claude-only.md) | [Setup: the relay](setup-relay.md) | [Setup: the GitHub path](setup-github.md) |
 
-[Options](options.md#choose-how-reports-reach-you) compares the GitHub path and the relay in more detail.
+For the in-app sheet, the relay is the default route. GitHub sign-in in the sheet is opt-in. [Options](options.md#choose-how-reports-reach-you) compares the two in more detail.
 
 On every path a Claude session picks reports up, works them by [the triage policy](../Triage/TRIAGE.md), and records an outcome on every report. [What is collected](what-is-collected.md) lists everything a report carries.
 
 ## Set up a new app
 
-1. Set up a path: [Claude-only](setup-claude-only.md), [GitHub](setup-github.md) or [the relay](setup-relay.md).
+1. Set up a path: [Claude-only](setup-claude-only.md), [the relay](setup-relay.md) or [GitHub](setup-github.md).
 2. Put the button in your app: [Quickstart](quickstart.md).
 3. Send the testers [For testers](for-testers.md).
 4. Watch reports arrive on [the dashboard](the-board.md). One dashboard serves every app.

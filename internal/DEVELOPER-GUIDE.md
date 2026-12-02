@@ -1,6 +1,6 @@
 # Developer guide
 
-*Last updated: 2026-10-13*
+*Last updated: 2026-12-02*
 
 The technical reference for changing Beacon itself: the Swift package, the page, the pickup and the workflows. To add Beacon to an app, read [the options reference](../docs/options.md) and [GitHub setup](../docs/setup-github.md) instead. What Beacon collects is in [What is collected](../docs/what-is-collected.md), and testers have [their own page](../docs/for-testers.md). What is proven and what is not is in [STATUS.md](STATUS.md).
 
@@ -81,7 +81,7 @@ FeedbackKind  bug | feature-request | change-request | feedback | feedback-docum
 Severity      critical | high | medium | low   (set by triage only)
 ```
 
-`impact` defaults to `slowed`. `Reporter.accountID` is required. `Reporter.anonymous(deviceID:)` fills it with `anonymous-` and a random UUID kept in `UserDefaults` under `beacon.anonymous-device-id`, so an app with no accounts can still tell installs apart. `contact` is what the sheet's "How can we reach you?" field fills in, and the renderer writes it into the body.
+`impact` defaults to `slowed`. `Reporter.accountID` is required. `Reporter.anonymous(deviceID:)` fills it with `anonymous-` and a random UUID kept in `UserDefaults` under `beacon.anonymous-device-id`, so an app with no accounts can still tell installs apart. `contact` is the email the sheet carries when the reporter checks "You can contact me for more information", and the renderer writes it into the body.
 
 ## Completeness rules
 

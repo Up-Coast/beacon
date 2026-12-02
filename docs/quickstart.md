@@ -1,14 +1,14 @@
 # Quickstart
 
-*Last updated: 2026-10-13*
+*Last updated: 2026-12-02*
 
 Put a Beacon report button in your app and send a test report.
 
 ## Before you start
 
-Set up a path first: [Claude-only](setup-claude-only.md), [GitHub](setup-github.md) or [the relay](setup-relay.md). Keep the link to your Beacon page. One page serves all your apps, because the button tells the page which app is reporting.
+Set up a path first: [Claude-only](setup-claude-only.md), [the relay](setup-relay.md) or [GitHub](setup-github.md). For the in-app sheet, use the relay unless your testers already work in your GitHub repository. Keep the link to your Beacon page. One page serves all your apps, because the button tells the page which app is reporting.
 
-On the GitHub path or the relay without the page, do steps 1 and 2 here, then put the in-app sheet in instead of step 3 ([Setup: the GitHub path](setup-github.md), step 4, or [Setup: the relay](setup-relay.md), step 4).
+On the relay or the GitHub path without the page, do steps 1 and 2 here, then put the in-app sheet in instead of step 3 ([Setup: the relay](setup-relay.md), step 4, or [Setup: the GitHub path](setup-github.md), step 4).
 
 ## 1. Add the package
 
@@ -54,8 +54,8 @@ import Beacon
 |---|---|
 | `app` | Your app's name, bundle identifier, version and build. `commit` is the git commit the build was made from, written into the build at build time. It lets triage check out the exact code the tester ran. |
 | `organizationName` | Who reads reports. The privacy notice names it. |
-| `currentReporter` | The signed-in person, or `nil`. The in-app sheet will not file a report without a reporter. For an app with no accounts, return `.anonymous()` instead. |
-| `transport` | Where the in-app sheet sends reports. On the Claude-only path, keep `LocalBundleTransport` as shown. Otherwise see [Setup: the GitHub path](setup-github.md) or [Setup: the relay](setup-relay.md). |
+| `currentReporter` | The signed-in person, or `.anonymous()` when nobody is signed in. The sheet tells a signed-in reporter that the team will see their account. Return `nil` only when a sign-in is required; the in-app sheet then files nothing. |
+| `transport` | Where the in-app sheet sends reports. On the Claude-only path, keep `LocalBundleTransport` as shown. On the relay, use `RelayTransport(endpoint:appToken:)` from [Setup: the relay](setup-relay.md). For GitHub, see [Setup: the GitHub path](setup-github.md). |
 
 Every other field is optional. See [Options](options.md).
 

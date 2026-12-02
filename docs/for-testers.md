@@ -1,6 +1,6 @@
 # Reporting something, if you're testing an app
 
-*Last updated: 2026-10-13*
+*Last updated: 2026-12-02*
 
 Use the report button inside the app. It fills in your app version, your device and more, so you only write the part only you know. You don't need to be technical, just specific.
 
@@ -21,7 +21,7 @@ If someone sends you the page link itself, it opens on the team's dashboard of r
 ## If it opens a form inside the app
 
 1. Read the notice about what happens to your report and accept it. You see it once, and again only if the wording changes.
-2. Choose **Something's broken**, **Something's missing**, **Change request**, **Something else** or **I have a feedback document**, fill in the form, and press **Next**. If the form asks **How can we reach you?**, leaving an email or phone number is up to you. Without one, the team can't ask you about your report.
+2. Choose **Something's broken**, **Something's missing**, **Change request**, **Something else** or **I have a feedback document**, fill in the form, and press **Next**. Check **You can contact me for more information** and add your name and email if the team may ask you about it. They are kept on your device, so you type them once. Leave it unchecked and, unless you are signed in to the app, your report is anonymous.
 3. Read **Here's what we'll send**. Nothing has left your device yet.
 4. Press **Check and send**, or **Send** if your device can't run the check.
 

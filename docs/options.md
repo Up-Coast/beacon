@@ -1,15 +1,17 @@
 # Options
 
-*Last updated: 2026-10-21*
+*Last updated: 2026-12-02*
 
 Every setting Beacon reads, and where it is set.
 
 | Where | What it sets |
 |---|---|
-| [Choose how reports reach you](#choose-how-reports-reach-you) | Whether reporters sign in to GitHub, or report with no account through a relay. |
+| [Choose how reports reach you](#choose-how-reports-reach-you) | The relay, which is the default, or GitHub sign-in, which you turn on. |
 | [`BeaconConfiguration`](#beaconconfiguration) | The app, the reporter, where the in-app sheet sends reports, and what it collects. Set once at launch. |
 | [Transports](#transports) | Where a finished report from the in-app sheet goes. |
-| [The in-app sheet](#the-in-app-sheet) | The report button, the sheet and the first-run walkthrough. |
+| [The in-app sheet](#the-in-app-sheet) | Shake to report, the report button, the sheet, the walkthrough card and the version line. |
+| [Reports from the builder](#reports-from-the-builder) | How a report from your own development build is marked and built straight away. |
+| [The Developer menu](#the-developer-menu) | The shared menu for builds you run yourself. |
 | [The Beacon button](#the-beacon-button) | The button that opens your Beacon page, and the link it builds. |
 | [The app list on the page](#the-app-list-on-the-page) | Which apps the Beacon page serves, and how each one is tracked. |
 | [`beacon-index`](#beacon-index) | The app map behind the "which part of the app" picker. |
@@ -20,20 +22,22 @@ Everything below is available with `import Beacon`.
 
 ## Choose how reports reach you
 
-The in-app sheet files reports into your GitHub repository one of two ways. Pick one per app; both are supported.
+The in-app sheet files reports into your GitHub repository one of two ways. The relay is the default way. GitHub sign-in is something you turn on.
 
-| | Reporters sign in with GitHub | Reporters stay anonymous, through a relay |
+| | Through a relay (the default) | Reporters sign in with GitHub (opt-in) |
 |---|---|---|
-| **Fits** | Testers who are developers, or a team that already has GitHub accounts | An app's users, who have no GitHub account |
-| **Reporters need** | A GitHub account with write access to the repository | Nothing |
-| **What reporters see** | GitHub by name: the sign-in, the issue, a link to it | Only "the team". No GitHub, issue, repository or label anywhere, and no link. A reference they can quote |
-| **Who a report is from** | The reporter's GitHub account | A random id made for the install, plus a way to reach them if they choose to leave one |
-| **You run** | Nothing. One OAuth App on GitHub | A relay, such as the Supabase Edge Function in `Relay/supabase-edge`, and a GitHub App it files with |
-| **The repository** | Readable by every reporter | Private. Reporters never touch it |
-| **Configure with** | `SignedInGitHubIssueTransport`, and a `GitHubAccount` passed to `Beacon.configure` | `RelayTransport`, and `currentReporter: { .anonymous() }` |
-| **Setup** | [Setup: the GitHub path](setup-github.md) | [Setup: the relay](setup-relay.md) |
+| **Fits** | An app's users and testers, who have no GitHub account | Testers who are developers, or a team that already has GitHub accounts |
+| **Reporters need** | Nothing | A GitHub account with write access to the repository |
+| **What reporters see** | Only "the team". No GitHub, issue, repository or label anywhere, and no link. A reference they can quote | GitHub by name: the sign-in, the issue, a link to it |
+| **Who a report is from** | The account signed in to your app, when there is one. Otherwise a random id made for the install, plus a name and email if they check "You can contact me for more information" | The reporter's GitHub account |
+| **You run** | A relay, such as the one in `Relay/`, and a GitHub App it files with | Nothing. One OAuth App on GitHub |
+| **The repository** | Private. Reporters never touch it | Readable by every reporter |
+| **Configure with** | `RelayTransport`, and `currentReporter` | `SignedInGitHubIssueTransport`, and a `GitHubAccount` passed to `Beacon.configure` |
+| **Setup** | [Setup: the relay](setup-relay.md) | [Setup: the GitHub path](setup-github.md) |
 
-For an app whose users are not developers, use the relay.
+Use the relay unless your testers are developers who already work in your GitHub repository.
+
+The sheet never mentions GitHub unless you pass a `GitHubAccount` to `Beacon.configure`.
 
 The sheet chooses its words from the transport: a transport that files as the reporter's own GitHub account names GitHub, and every other transport says "the team". See [Your own transport](#your-own-transport).
 
@@ -44,7 +48,7 @@ Pass it to `Beacon.configure(_:gitHubAccount:audience:)` once at launch, before 
 | Argument | Type | Default | What it does |
 |---|---|---|---|
 | The configuration | `BeaconConfiguration` | required | The fields below. |
-| `gitHubAccount` | `GitHubAccount?` | `nil` | With an account, the sheet offers GitHub sign-in to a tester who is not signed in. See [GitHub sign-in](#github-sign-in). |
+| `gitHubAccount` | `GitHubAccount?` | `nil` | Opt-in. Pass one and the sheet offers GitHub sign-in to a tester who is not signed in. Leave it out and the sheet never offers it. See [GitHub sign-in](#github-sign-in). |
 | `audience` | `BeaconAudience` | `.everyone` | `.everyone` offers reporting in every build. `.testBuilds` offers it in builds run from Xcode and in TestFlight builds, and not in App Store builds. The build's channel comes from the App Store's own record of the install. |
 
 `BeaconReportButton` draws nothing, and `.beaconWalkthroughOnFirstRun()` shows nothing, until `Beacon.isOffered` is true. With `.testBuilds` that takes a moment after launch.
@@ -53,7 +57,7 @@ Pass it to `Beacon.configure(_:gitHubAccount:audience:)` once at launch, before 
 |---|---|---|---|
 | `app` | `AppIdentity` | required | Which app and build this is. See [`AppIdentity`](#appidentity). |
 | `organizationName` | `String` | required | Named in the privacy notice the tester accepts, as who can read the report. |
-| `currentReporter` | `() -> Reporter?` | required | Who is reporting. Return `.anonymous()` to let anyone report with no account. Return `nil` when a sign-in is required and nobody has one; the sheet then says so and files nothing. See [`Reporter`](#reporter). |
+| `currentReporter` | `() -> Reporter?` | required | Who is reporting. In an app with a login, return `Reporter(accountID:)` with the signed-in account's id or email: the sheet tells the reporter the team will see that account, and the report lists it under Signed in as. Return `.anonymous()` when nobody is signed in, so anyone can report. Return `nil` when a sign-in is required and nobody has one; the sheet then says so and files nothing. See [`Reporter`](#reporter). |
 | `transport` | `any ReportTransport` | required | Where the in-app sheet sends reports. See [Transports](#transports). |
 | `index` | `BeaconIndex?` | `nil` | The app map, usually `BeaconIndex.loadFromBundle(.main)`. With `nil`, the picker offers only "not sure" and "something new". |
 | `settings` | `() -> [SettingEntry]` | `{ [] }` | Your app's settings, as you want them described on a report. See [`SettingEntry`](#settingentry). |
@@ -61,12 +65,15 @@ Pass it to `Beacon.configure(_:gitHubAccount:audience:)` once at launch, before 
 | `fileTreeRoots` | `[FileTreeRoot]` | `[]` | Folders whose names and structure are listed on a report. Files are never opened. See [`FileTreeRoot`](#filetreeroot). |
 | `hostSecrets` | `() -> [String]` | `{ [] }` | Values you know are secret. They are masked in the report text and in every text attachment. Read them from the keychain inside the closure. |
 | `logTailLineCount` | `Int` | `400` | How many of the latest lines of `Beacon.log` go on a report. |
-| `allowsScreenRecording` | `Bool` | `true` | Whether the sheet offers screen recording. With `false`, the record button and the walkthrough's mention of it are hidden. |
+| `allowsScreenRecording` | `Bool` | `true` | Whether the sheet offers screen recording. With `false`, the record button is hidden. |
 | `maximumRecordingSeconds` | `Int` | `180` | A recording stops by itself after this many seconds. |
 | `consentStore` | `any ConsentStoring` | `UserDefaultsConsentStore()` | Where the tester's acceptance of the privacy notice is kept. |
-| `identityStore` | `any ReporterIdentityStoring` | `UserDefaultsReporterIdentityStore()` | Where an anonymous tester's name and email are kept, so they are asked once. Stored under the key `beacon.reporter-identity`. |
+| `identityStore` | `any ReporterIdentityStoring` | `UserDefaultsReporterIdentityStore()` | Where the reporter's name, email and contact choice are kept, so they type them once. Stored under the key `beacon.reporter-identity`. |
 | `reportArchiveDirectory` | `URL?` | see below | Where each report is saved on the device before it is sent. |
-| `showsFloatingButton` | `Bool` | `true` | Whether Beacon shows a round report button that floats above the app's windows. Set it to `false` when testers should report only from your own button or settings. The walkthrough's first card shows the button and says where it is either way. |
+| `showsFloatingButton` | `Bool` | `true` on macOS, `false` on iOS | Whether Beacon shows a round report button that floats above the app's windows. On iOS a shake opens the sheet instead; set it to `true` to show the button as well. On macOS set it to `false` when testers should report only from your own button or settings. |
+| `opensReportOnShake` | `Bool` | `true` on iOS | Whether shaking the phone opens the report sheet. Ignored on macOS, which has nothing to shake. |
+| `buildsBuilderReportsImmediately` | `Bool` | `true` | Whether a report from your own development build is marked `from-builder` and built straight away. See [Reports from the builder](#reports-from-the-builder). |
+| `developerMenu` | `DeveloperMenuConfiguration` | empty, `.automatic` | What the Developer menu holds and which builds offer it. See [The Developer menu](#the-developer-menu). |
 | `privateDelivery` | `PrivateDelivery?` | `nil` | Sends sealed details privately, away from GitHub, when the app calls `Beacon.sendPrivately`. Off unless set. See [`PrivateDelivery`](#privatedelivery). |
 | `floatingButtonBottomOffset` | `Double` | `0` | How many points higher than its usual spot the floating button sits, so it clears a bar along the bottom of the app's window or screen. A negative value counts as `0`. |
 
@@ -92,6 +99,8 @@ Settings, host notes, folders, the log, screenshots, recordings and secrets appl
 app: AppIdentity.mainBundle(commit: BuildInfo.commit)
 ```
 
+`versionLine` is `Version <version> (<build>)`, for example `Version 1.4 (212)`. `versionAndBuild` is the same without the word Version.
+
 ### `Reporter`
 
 `Reporter(accountID:displayName:contact:)`.
@@ -100,7 +109,7 @@ app: AppIdentity.mainBundle(commit: BuildInfo.commit)
 |---|---|---|
 | `accountID` | `String` | Your app's identifier for the person. Consent is remembered per account. |
 | `displayName` | `String?` | The person's name. |
-| `contact` | `String?` | How to reach them. On the team route the sheet asks "How can we reach you? (optional)", fills the answer in here, and the report carries it. |
+| `contact` | `String?` | How to reach them. Set from the email the reporter types when they check "You can contact me for more information". |
 
 `Reporter.anonymous(deviceID:)` is a reporter with no account. Its `accountID` is `anonymous-` followed by `deviceID`. `deviceID` defaults to `AnonymousDeviceID.current()`: a random UUID made the first time it is asked for and kept in `UserDefaults` under `beacon.anonymous-device-id`, so it lasts until the app is deleted. It carries nothing about the person. `isAnonymous` tells the two kinds apart.
 
@@ -270,7 +279,7 @@ public protocol ReportTransport: Sendable {
 
 ### GitHub sign-in
 
-Pass a `GitHubAccount` to `Beacon.configure` and the sheet signs testers in for you. [Setup: the GitHub path](setup-github.md) step 4 shows the whole call.
+GitHub sign-in is off unless you turn it on. Pass a `GitHubAccount` to `Beacon.configure` and the sheet signs testers in for you. [Setup: the GitHub path](setup-github.md) step 4 shows the whole call.
 
 `GitHubAccount(clientID:service:)`. `service` is the keychain service both items are kept under, and defaults to `beacon.github`.
 
@@ -300,21 +309,147 @@ A `GitHubClient` holds the token it was created with. If you build one yourself,
 
 | API | What it does |
 |---|---|
-| The floating button | Shown by Beacon itself once reporting is offered, unless `showsFloatingButton` is `false`. You add nothing to your views. On macOS it floats above the app's windows and hides when another app is in front; on iOS it floats above every screen, sheets included. Testers can drag it out of the way. It hides while the report sheet is open. |
+| Shake to report | On iOS, shaking the phone opens the sheet once reporting is offered. On by default; `opensReportOnShake: false` turns it off. You add nothing to your views. |
+| The floating button | Shown by Beacon itself once reporting is offered, when `showsFloatingButton` is `true`, the default on macOS. You add nothing to your views. On macOS it floats above the app's windows and hides when another app is in front; on iOS it floats above every screen, sheets included. Testers can drag it out of the way. It hides while the report sheet is open. |
 | `BeaconReportButton(title:)` | A button that opens the sheet. `title` is a `String` and defaults to `Report a problem`. It draws nothing when the audience does not include this build. |
 | `.beaconReportSheet(isPresented:)` | Presents the sheet from your own button. |
-| `.beaconWalkthroughOnFirstRun()` | Shows the walkthrough the first time the view appears for this person. Put it on your main view. |
-| `.beaconWalkthroughSheet(isPresented:)` | Presents the walkthrough on demand, and marks it seen. |
+| `.beaconWalkthroughOnFirstRun()` | Shows the walkthrough card the first time the view appears for this person. Put it on your root view. |
+| `.beaconWalkthrough(isPresented:)` | Shows the walkthrough card on demand, and marks it seen when it is closed. `.beaconWalkthroughSheet(isPresented:)` still works and does the same. |
 | `Beacon.hasSeenWalkthrough(defaults:)` | Whether the walkthrough has been shown. Stored under the key `beacon.walkthrough.seen`. |
 | `Beacon.markWalkthroughSeen(defaults:)` | Marks the walkthrough as shown. |
+| `BeaconVersionLabel(bundle:)` | The line `Version 1.4 (212)`, read from the app's bundle. Put it in Settings in every build, App Store included, so anyone reporting a problem can say which version they are on. |
 | `Beacon.isOffered` | Whether this build offers reporting, given the `audience` passed to `Beacon.configure`. |
 | `Beacon.gitHubAccount` | The `GitHubAccount` passed to `Beacon.configure`, or `nil`. |
 
-For `Reporter.anonymous()`, the first screen and the form ask for a name and email, both optional: "Your name and email, so we can follow up. We remember them on this device." They are filled in on every later report, can be edited, and "Forget them" clears them. "Send without my name" is an explicit choice and is remembered. The name and email go in the report's "From" line and as the reporter's `displayName` and `contact`; the `accountID` stays the install's random id. A reporter the host supplies with a `displayName` or a `contact` is never overridden. When the host passes a `GitHubAccount`, the block also offers "Sign in with GitHub instead", which files as that account with the name and email GitHub returns.
+```swift
+Section { BeaconVersionLabel() }
+```
 
-For any other reporter on the team route, the form ends with an optional "How can we reach you?" field. It starts with the reporter's own `contact`, and what is typed there replaces it on the report.
+The walkthrough is one card. It floats over the app, with the app dimmed behind it, and it carries Beacon's name, mark and blue rather than your app's style.
+
+It says how to report in this app: shake the phone on iOS, or press the Beacon button, or press your own Report a problem button when the floating button is off.
+
+It links to [What is collected](https://up-coast.github.io/beacon/docs/what-is-collected/) and [What happens to a report](https://up-coast.github.io/beacon/docs/what-happens-to-a-report/), and has one button, Got it, that closes it. Your app's own onboarding covers everything else.
+
+When the app has someone signed in, the sheet says "You're signed in as <account>, so the team will see that this report came from that account." Such a report is never called anonymous.
+
+Every reporter gets one checkbox, "You can contact me for more information". It starts unchecked.
+
+Checked, a name and an email field appear. They go in the report as the reporter's `displayName` and `contact`.
+
+Unchecked, with nobody signed in, the report is anonymous. Unchecked with someone signed in, the report names the account but carries no way to reach them.
+
+The name, the email and the checkbox are saved on the device the first time and filled in on every later report. The reporter can edit them, and "Forget them" clears them. The Developer menu's reset clears them too.
+
+When you pass a `GitHubAccount`, the sheet also offers "Sign in with GitHub instead", which files as that account with the name and email GitHub returns. Without one, GitHub is never mentioned.
 
 On a device where Apple Intelligence is available, the sheet reads the report on the device before sending and may ask up to three questions. There is no setting for it.
+
+## Reports from the builder
+
+A report filed from your own development build is marked as yours.
+
+A development build is one run from Xcode or installed straight onto a device from the Mac. TestFlight and App Store builds never are.
+
+Such a report carries the label `from-builder`.
+
+A `from-builder` report is approved work. Triage files it and it is built straight away. It never waits for your decision.
+
+On a development build only, the sheet also shows the checkbox "Hold this, don't build yet".
+
+Checked, the report carries `hold` as well. Triage files it and it waits for you.
+
+This is on by default. The setting is `buildsBuilderReportsImmediately` on `BeaconConfiguration`.
+
+Set it to `false` and no report gets `from-builder` or `hold`. The sheet does not show the hold checkbox. Your reports are then triaged like any tester's.
+
+Create the two labels with `Scripts/beacon-labels.sh`. The relay passes both on.
+
+## The Developer menu
+
+The Developer menu is one shared screen for the tools you need while building the app. You wire a few closures; Beacon draws the screen.
+
+It is offered only in builds run from Xcode or installed straight onto a device from the Mac, including Release builds installed with `devicectl`. Never TestFlight, never the App Store.
+
+`Beacon.isDeveloperMenuOffered` says whether this build offers it. It is false until the build's channel is settled, and views that read it redraw when it is.
+
+Put `BeaconDeveloperMenuLink()` in your Settings, inside a `NavigationStack`. It shows a row titled Developer menu in builds that offer it, and nothing in others.
+
+```swift
+Beacon.configure(BeaconConfiguration(
+    app: AppIdentity.mainBundle(commit: BuildInfo.commit),
+    organizationName: "the Neori team",
+    currentReporter: { Session.shared.accountID.map { Reporter(accountID: $0) } ?? .anonymous() },
+    transport: RelayTransport(endpoint: relayURL, appToken: relayToken),
+    hostNotes: { [SettingEntry(name: "Server", value: Backend.baseURL.absoluteString)] },
+    developerMenu: DeveloperMenuConfiguration(
+        runOnboardingAgain: { AppState.shared.showOnboarding = true },
+        plans: [
+            DeveloperPlan(id: "free", title: "Free"),
+            DeveloperPlan(id: "paid", title: "Paid", entitlements: ["pro"], isDefaultForDevelopment: true),
+        ],
+        healthChecks: [
+            DeveloperHealthCheck("Server reachable") { await Backend.ping() ? .ok("The server answered.") : .failed("No answer from the server.") },
+        ],
+        resetErases: "every entry, your settings and your sign-in",
+        resetToFreshInstall: { try await Store.shared.eraseEverything() })))
+```
+
+```swift
+NavigationStack {
+    Form {
+        BeaconDeveloperMenuLink()
+        Section { BeaconVersionLabel() }
+    }
+}
+```
+
+| `DeveloperMenuConfiguration` field | Type | Default | What it does |
+|---|---|---|---|
+| `availability` | `DeveloperMenuAvailability` | `.automatic` | `.automatic` offers the menu in development builds only. `.always` offers it in every build, for a Mac app whose builder builds are Developer ID signed. `.never` turns it off. |
+| `runOnboardingAgain` | `(@MainActor () -> Void)?` | `nil` | Shows the row Run onboarding again, which calls it. |
+| `plans` | `[DeveloperPlan]` | `[]` | Shows a plan picker. |
+| `healthChecks` | `[DeveloperHealthCheck]` | `[]` | Named checks, run when the menu opens and on Run again. |
+| `resetErases` | `String` | `everything this app keeps on this device` | What the reset erases, named in its confirmation. |
+| `resetToFreshInstall` | `(() async throws -> Void)?` | `nil` | Shows Reset to a fresh install. |
+
+A part you leave out is not shown. Build details and Report a problem are always there.
+
+Build details shows the version, the commit and your `hostNotes` rows, read-only and copyable. Every report carries the same rows, so you put them in `hostNotes` once.
+
+Report a problem opens the usual report sheet, with the screenshot, the log and the build details.
+
+### Plans
+
+`DeveloperPlan(id:title:entitlements:isDefaultForDevelopment:)`. `entitlements` is the set of entitlement ids the plan grants, for example `[]` for Free and `["pro"]` for Paid.
+
+Mark the paid plan `isDefaultForDevelopment`, so a build put straight onto a phone is never paywalled.
+
+The picker also offers "Use the real RevenueCat answer". Beacon does not depend on RevenueCat or any other subscription service.
+
+The choice is kept in `UserDefaults` under `beacon.developer-plan`.
+
+Your subscription code reads `Beacon.developerEntitlementOverride`. Nil means use the real answer. A set means act as if those are the entitlements.
+
+```swift
+let entitlements = Beacon.developerEntitlementOverride ?? Set(customerInfo.entitlements.active.keys)
+```
+
+`Beacon.developerPlan` is the plan in force, or nil.
+
+Both are always nil when the menu is not offered, so TestFlight and the App Store always get the real answer. Both are read on the main actor.
+
+### Health checks
+
+`DeveloperHealthCheck(_ name:run:)`. `run` returns `.ok("<sentence>")` or `.failed("<sentence>")`. The checks run together.
+
+### Reset to a fresh install
+
+The button asks first. The confirmation says what will be erased and that it cannot be undone.
+
+After your closure, Beacon clears its own settings with `Beacon.resetBeaconSettings()`: every `UserDefaults` key starting with `beacon.`, which includes the walkthrough seen, the plan choice, consent and the saved name and email.
+
+The menu then tells the builder to close the app and open it again.
 
 ## The Beacon button
 

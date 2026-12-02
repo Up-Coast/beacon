@@ -1,6 +1,6 @@
 # What happens to a report
 
-*Last updated: 2026-10-16*
+*Last updated: 2026-12-02*
 
 Two Claude tasks handle every report, without waiting for you. **Triage** (the pickup, daily) reads each report by a written policy, labels and explains it, and queues the bugs that are safe to fix. **The worker** (hourly) builds what is in To do, proves it and merges it, or comments on the issue and flags the report **Blocked**. This page is a summary. The full policy is [TRIAGE.md](../Triage/TRIAGE.md), and the worker's rules are [WORKER.md](../Triage/WORKER.md).
 
@@ -18,6 +18,16 @@ Triage takes each report through gates 1 to 4. The worker does gate 5. A report 
 A fix that passes gate 5 is merged, the commit is named on the issue, the issue is closed, and it is labelled `auto-fixed`. If you ticked **Needs PR approval**, the worker opens a pull request instead and you merge it. The report's link to the pull request or the commit shows at the top of the report.
 
 Whether to fix a bug is never a decision: a reproduced bug is fixed. Gate 5 is the safeguard, and a fix that cannot be proven on the built app goes up as a pull request instead of a merge.
+
+## A report from the builder
+
+A report you file from your own development build carries the label `from-builder`.
+
+It is approved work. Triage files it and puts it straight in To do, and the worker builds it. It never waits for your decision.
+
+If you checked "Hold this, don't build yet", it also carries `hold`. Triage files it and leaves it in To Triage until you move it.
+
+The app's `buildsBuilderReportsImmediately` setting turns this off. See [Reports from the builder](options.md#reports-from-the-builder).
 
 ## Tasks only a person can do
 
