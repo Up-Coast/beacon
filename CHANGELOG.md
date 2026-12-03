@@ -4,7 +4,15 @@
 
 Each entry is the text of that version's GitHub release.
 
-## 0.16.0 (not released yet)
+## 0.16.1
+
+Release builds installed on an iPhone from the Mac count as the builder's builds.
+
+### Fixed
+
+- **A build installed from the Mac is a development build on iOS.** Beacon now reads the provisioning profile such builds carry before it asks the App Store record, which is not guaranteed to say "Xcode" for a Release build installed with `devicectl`. Without the fix, those builds hid the Developer menu, its paid plan and the builder's label.
+
+## 0.16.0
 
 A shared Developer menu and version line, shake to report on iOS, a one-card walkthrough, a plainer choice about who a report is from, and reports from the builder's own build that are built straight away.
 

@@ -49,7 +49,7 @@ Pass it to `Beacon.configure(_:gitHubAccount:audience:)` once at launch, before 
 |---|---|---|---|
 | The configuration | `BeaconConfiguration` | required | The fields below. |
 | `gitHubAccount` | `GitHubAccount?` | `nil` | Opt-in. Pass one and the sheet offers GitHub sign-in to a tester who is not signed in. Leave it out and the sheet never offers it. See [GitHub sign-in](#github-sign-in). |
-| `audience` | `BeaconAudience` | `.everyone` | `.everyone` offers reporting in every build. `.testBuilds` offers it in builds run from Xcode and in TestFlight builds, and not in App Store builds. The build's channel comes from the App Store's own record of the install. |
+| `audience` | `BeaconAudience` | `.everyone` | `.everyone` offers reporting in every build. `.testBuilds` offers it in builds run from Xcode and in TestFlight builds, and not in App Store builds. On iOS, an app that carries a provisioning profile (installed from Xcode or from the Mac) is a development build. Otherwise the build's channel comes from the App Store's own record of the install. |
 
 `BeaconReportButton` draws nothing, and `.beaconWalkthroughOnFirstRun()` shows nothing, until `Beacon.isOffered` is true. With `.testBuilds` that takes a moment after launch.
 
@@ -349,7 +349,7 @@ On a device where Apple Intelligence is available, the sheet reads the report on
 
 A report filed from your own development build is marked as yours.
 
-A development build is one run from Xcode or installed straight onto a device from the Mac. TestFlight and App Store builds never are.
+A development build is one run from Xcode or installed straight onto a device from the Mac. TestFlight and App Store builds never are. On iOS, Beacon tells them apart by the provisioning profile that only Mac-installed builds carry, so a Release build put on a phone with `devicectl` counts too.
 
 Such a report carries the label `from-builder`.
 

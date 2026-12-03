@@ -41,4 +41,18 @@ struct AvailabilityTests {
         #expect(!DistributionChannel.appStore.marksReportsFromBuilder(true))
         #expect(!DistributionChannel.development.marksReportsFromBuilder(false), "setting off")
     }
+
+    // Criterion: a build installed from the builder's computer counts as development on iOS,
+    // whatever the App Store record says; without a profile the App Store record decides.
+    @Test func aProvisioningProfileMeansDevelopmentOnIOS() {
+        #if os(iOS)
+        #expect(DistributionChannel.channel(hasProvisioningProfile: true) == .development)
+        #else
+        #expect(DistributionChannel.channel(hasProvisioningProfile: true) == nil)
+        #endif
+        #expect(DistributionChannel.channel(hasProvisioningProfile: false) == nil)
+        #expect(!DistributionChannel.hasEmbeddedProvisioningProfile(bundle: Bundle(for: Marker.self)))
+    }
 }
+
+private final class Marker {}

@@ -30,6 +30,13 @@ public enum DistributionChannel: String, Sendable, Equatable {
     /// as the App Store: when in doubt, a customer is not shown a tester's
     /// tool.
     public static func current() async -> DistributionChannel {
+        // An iOS app installed from the builder's computer (from Xcode, or a Release build put on
+        // with devicectl) carries the provisioning profile it was signed with. TestFlight and App
+        // Store installs never do. This is read first because the App Store record of a
+        // devicectl install is not guaranteed to say "xcode".
+        if let provisioned = channel(hasProvisioningProfile: hasEmbeddedProvisioningProfile()) {
+            return provisioned
+        }
         do {
             let transaction = try await AppTransaction.shared
             return channel(for: transaction.unsafePayloadValue.environment)
@@ -40,6 +47,20 @@ public enum DistributionChannel: String, Sendable, Equatable {
             return .appStore
             #endif
         }
+    }
+
+    /// `.development` when the app carries a provisioning profile on iOS; nil (ask the App
+    /// Store record) otherwise. A Mac app signed for direct distribution carries none.
+    static func channel(hasProvisioningProfile: Bool) -> DistributionChannel? {
+        #if os(iOS)
+        return hasProvisioningProfile ? .development : nil
+        #else
+        return nil
+        #endif
+    }
+
+    static func hasEmbeddedProvisioningProfile(bundle: Bundle = .main) -> Bool {
+        bundle.path(forResource: "embedded", ofType: "mobileprovision") != nil
     }
 
     static func channel(for environment: AppStore.Environment) -> DistributionChannel {
