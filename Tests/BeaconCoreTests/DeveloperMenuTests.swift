@@ -82,4 +82,25 @@ struct ReportWayInDefaultsTests {
         #expect(!BeaconConfiguration.defaultOpensReportOnShake)
         #endif
     }
+
+    /// Criterion: an action is named by its row, runs only when called, and reports what happened.
+    @Test func anActionRunsOnlyWhenCalledAndSaysWhatHappened() async {
+        let ran = Counter()
+        let action = DeveloperAction("Reset my daily limit") {
+            await ran.add()
+            return .ok("Your limit is back to zero.")
+        }
+        let menu = DeveloperMenuConfiguration(actions: [action])
+        #expect(menu.actions.map(\.id) == ["Reset my daily limit"])
+        #expect(await ran.count == 0)
+        #expect(await menu.actions[0].run() == .ok("Your limit is back to zero."))
+        #expect(await ran.count == 1)
+        #expect(DeveloperMenuConfiguration().actions.isEmpty)
+    }
+}
+
+/// Counts calls from a sendable closure.
+private actor Counter {
+    var count = 0
+    func add() { count += 1 }
 }

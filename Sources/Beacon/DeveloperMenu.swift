@@ -27,6 +27,8 @@ public struct BeaconDeveloperMenu: View {
 
     @State private var planID = ""
     @State private var outcomes: [String: DeveloperHealthCheck.Outcome] = [:]
+    @State private var actionOutcomes: [String: DeveloperHealthCheck.Outcome] = [:]
+    @State private var runningAction: String?
     @State private var confirmingReset = false
     @State private var resetResult: String?
     @State private var reporting = false
@@ -45,6 +47,7 @@ public struct BeaconDeveloperMenu: View {
             if !menu.plans.isEmpty { planSection }
             buildDetailsSection
             if !menu.healthChecks.isEmpty { healthSection }
+            if !menu.actions.isEmpty { actionsSection }
             Section {
                 Button("Report a problem") { reporting = true }
                     .beaconReportSheet(isPresented: $reporting)
@@ -122,6 +125,28 @@ public struct BeaconDeveloperMenu: View {
             }
             for await (name, outcome) in group { outcomes[name] = outcome }
         }
+    }
+
+    // MARK: Actions
+
+    private var actionsSection: some View {
+        Section("Actions") {
+            ForEach(menu.actions) { action in
+                Button(action.name) { Task { await run(action) } }
+                    .disabled(runningAction != nil)
+                if runningAction == action.name {
+                    ProgressView()
+                } else if let outcome = actionOutcomes[action.name] {
+                    HealthCheckRow(name: action.name, outcome: outcome)
+                }
+            }
+        }
+    }
+
+    private func run(_ action: DeveloperAction) async {
+        runningAction = action.name
+        actionOutcomes[action.name] = await action.run()
+        runningAction = nil
     }
 
     // MARK: Reset

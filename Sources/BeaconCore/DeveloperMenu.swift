@@ -66,6 +66,21 @@ public struct DeveloperHealthCheck: Sendable, Identifiable {
     }
 }
 
+/// One named action the builder runs by tapping its row, such as "Reset my
+/// daily limit". Unlike a health check it never runs by itself.
+public struct DeveloperAction: Sendable, Identifiable {
+    public var id: String { name }
+    /// What the row says ("Reset my daily limit").
+    public var name: String
+    /// Does it, and says in a sentence what happened.
+    public var run: @Sendable () async -> DeveloperHealthCheck.Outcome
+
+    public init(_ name: String, run: @escaping @Sendable () async -> DeveloperHealthCheck.Outcome) {
+        self.name = name
+        self.run = run
+    }
+}
+
 /// What the host puts in its Developer menu. Every part is optional: a part
 /// the host leaves out is not shown.
 public struct DeveloperMenuConfiguration: Sendable {
@@ -78,6 +93,8 @@ public struct DeveloperMenuConfiguration: Sendable {
     public var plans: [DeveloperPlan]
     /// Named checks run when the menu opens and on Run again.
     public var healthChecks: [DeveloperHealthCheck]
+    /// Named actions, each run only when the builder taps its row.
+    public var actions: [DeveloperAction]
     /// What a reset erases, in the builder's words ("every entry, your
     /// settings and your sign-in"). Shown in the confirmation.
     public var resetErases: String
@@ -89,12 +106,14 @@ public struct DeveloperMenuConfiguration: Sendable {
                 runOnboardingAgain: (@MainActor @Sendable () -> Void)? = nil,
                 plans: [DeveloperPlan] = [],
                 healthChecks: [DeveloperHealthCheck] = [],
+                actions: [DeveloperAction] = [],
                 resetErases: String = "everything this app keeps on this device",
                 resetToFreshInstall: (@Sendable () async throws -> Void)? = nil) {
         self.availability = availability
         self.runOnboardingAgain = runOnboardingAgain
         self.plans = plans
         self.healthChecks = healthChecks
+        self.actions = actions
         self.resetErases = resetErases
         self.resetToFreshInstall = resetToFreshInstall
     }

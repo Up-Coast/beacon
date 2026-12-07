@@ -1,6 +1,6 @@
 # Options
 
-*Last updated: 2026-12-02*
+*Last updated: 2026-12-06*
 
 Every setting Beacon reads, and where it is set.
 
@@ -391,6 +391,9 @@ Beacon.configure(BeaconConfiguration(
         healthChecks: [
             DeveloperHealthCheck("Server reachable") { await Backend.ping() ? .ok("The server answered.") : .failed("No answer from the server.") },
         ],
+        actions: [
+            DeveloperAction("Reset my daily limit") { await Backend.resetLimit() ? .ok("Your limit is back to zero.") : .failed("The server refused.") },
+        ],
         resetErases: "every entry, your settings and your sign-in",
         resetToFreshInstall: { try await Store.shared.eraseEverything() })))
 ```
@@ -410,6 +413,7 @@ NavigationStack {
 | `runOnboardingAgain` | `(@MainActor () -> Void)?` | `nil` | Shows the row Run onboarding again, which calls it. |
 | `plans` | `[DeveloperPlan]` | `[]` | Shows a plan picker. |
 | `healthChecks` | `[DeveloperHealthCheck]` | `[]` | Named checks, run when the menu opens and on Run again. |
+| `actions` | `[DeveloperAction]` | `[]` | Named rows under Actions. Each runs only when tapped. |
 | `resetErases` | `String` | `everything this app keeps on this device` | What the reset erases, named in its confirmation. |
 | `resetToFreshInstall` | `(() async throws -> Void)?` | `nil` | Shows Reset to a fresh install. |
 
@@ -442,6 +446,10 @@ Both are always nil when the menu is not offered, so TestFlight and the App Stor
 ### Health checks
 
 `DeveloperHealthCheck(_ name:run:)`. `run` returns `.ok("<sentence>")` or `.failed("<sentence>")`. The checks run together.
+
+### Actions
+
+`DeveloperAction(_ name:run:)`. `run` returns `.ok("<sentence>")` or `.failed("<sentence>")`, shown under the row. An action runs only when its row is tapped, one at a time.
 
 ### Reset to a fresh install
 

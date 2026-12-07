@@ -81,7 +81,7 @@ The [Quickstart](docs/quickstart.md) has the full steps. The relay is the defaul
 
 In every build, App Store included, put the version line in Settings: `BeaconVersionLabel()` shows `Version 1.4 (212)`.
 
-In builds you run yourself, `BeaconDeveloperMenuLink()` adds the Developer menu: run onboarding again, switch plans, build details, health checks, report a problem and reset to a fresh install. A report you file from your own build is marked `from-builder` and built straight away. See [Options](docs/options.md#the-developer-menu).
+In builds you run yourself, `BeaconDeveloperMenuLink()` adds the Developer menu: run onboarding again, switch plans, build details, health checks, your own actions, report a problem and reset to a fresh install. A report you file from your own build is marked `from-builder` and built straight away. See [Options](docs/options.md#the-developer-menu).
 
 ## What is in this repository
 
