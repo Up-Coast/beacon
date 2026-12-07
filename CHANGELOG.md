@@ -1,8 +1,16 @@
 # Changelog
 
-*Last updated: 2026-12-02*
+*Last updated: 2026-12-06*
 
 Each entry is the text of that version's GitHub release.
+
+## 0.17.0
+
+The Developer menu takes your own tap-to-run actions.
+
+### Added
+
+- **Actions in the Developer menu.** `actions: [DeveloperAction(...)]` on `DeveloperMenuConfiguration` adds an Actions section with one row for each. An action runs only when its row is tapped and shows a sentence saying what happened. Use it for anything a health check must not do by itself, such as resetting a test account's daily limit.
 
 ## 0.16.1
 
