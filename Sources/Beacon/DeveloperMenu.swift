@@ -64,7 +64,7 @@ public struct BeaconDeveloperMenu: View {
 
     private var planSection: some View {
         Section {
-            Picker("Plan", selection: $planID) {
+            Picker("Access", selection: $planID) {
                 ForEach(menu.plans) { plan in Text(plan.title).tag(plan.id) }
                 Text(Self.realAnswerTitle).tag("")
             }
@@ -72,10 +72,10 @@ public struct BeaconDeveloperMenu: View {
                 DeveloperPlanStore().choose(menu.plans.first { $0.id == id })
             }
         } header: {
-            Text("Plan")
+            Text("Access")
         } footer: {
-            Text("Only builds that offer this menu use the plan picked here. "
-                 + "TestFlight and the App Store always get the real answer.")
+            Text("What the app treats you as. Only a copy that offers this menu "
+                 + "uses the choice; everyone else always gets the real answer.")
         }
     }
 

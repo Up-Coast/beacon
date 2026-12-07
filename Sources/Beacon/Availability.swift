@@ -88,9 +88,11 @@ public enum DistributionChannel: String, Sendable, Equatable {
         buildsImmediately && self == .development
     }
 
-    func offersDeveloperMenu(_ availability: DeveloperMenuAvailability) -> Bool {
+    /// `ownerSignedIn` is the host's answer that the signed-in account is
+    /// the builder's own: it opens the menu in every build but a `.never` one.
+    func offersDeveloperMenu(_ availability: DeveloperMenuAvailability, ownerSignedIn: Bool = false) -> Bool {
         switch availability {
-        case .automatic: self == .development
+        case .automatic: self == .development || ownerSignedIn
         case .always: true
         case .never: false
         }
@@ -108,13 +110,23 @@ final class BeaconAvailability {
     /// builder's only once this says `.development`.
     private(set) var channel: DistributionChannel?
 
-    func resolve(for audience: BeaconAudience, developerMenu: DeveloperMenuAvailability) async {
+    func resolve(for audience: BeaconAudience, developerMenu: DeveloperMenuConfiguration) async {
         let channel = await DistributionChannel.current()
         self.channel = channel
         isOffered = channel.offers(audience)
-        isDeveloperMenuOffered = channel.offersDeveloperMenu(developerMenu)
+        isDeveloperMenuOffered = channel.offersDeveloperMenu(developerMenu.availability)
+        await resolveOwner(developerMenu)
         Beacon.log.info("this is a \(channel.rawValue) build; reporting is "
                         + (isOffered ? "offered" : "not offered") + "; the Developer menu is "
                         + (isDeveloperMenuOffered ? "offered" : "not offered"), category: "beacon")
+    }
+
+    /// Asks the host again whether the builder's own account is signed in,
+    /// and offers or withdraws the menu to match. Nothing changes before the
+    /// build's channel is known.
+    func resolveOwner(_ developerMenu: DeveloperMenuConfiguration) async {
+        guard let channel, let isOwner = developerMenu.isOwner else { return }
+        let owner = await isOwner()
+        isDeveloperMenuOffered = channel.offersDeveloperMenu(developerMenu.availability, ownerSignedIn: owner)
     }
 }

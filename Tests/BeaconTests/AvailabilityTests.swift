@@ -33,6 +33,16 @@ struct AvailabilityTests {
         #expect(!DistributionChannel.development.offersDeveloperMenu(.never))
     }
 
+    /// Criterion: the builder's own account opens the Developer menu in
+    /// every build, TestFlight and the App Store included, and `.never`
+    /// still means never.
+    @Test func theBuildersOwnAccountOpensTheDeveloperMenuInEveryBuild() {
+        #expect(DistributionChannel.testFlight.offersDeveloperMenu(.automatic, ownerSignedIn: true))
+        #expect(DistributionChannel.appStore.offersDeveloperMenu(.automatic, ownerSignedIn: true))
+        #expect(!DistributionChannel.testFlight.offersDeveloperMenu(.automatic, ownerSignedIn: false))
+        #expect(!DistributionChannel.appStore.offersDeveloperMenu(.never, ownerSignedIn: true))
+    }
+
     /// Criterion: the builder's label goes on development builds only, and
     /// only while the host's setting is on. Never TestFlight or the App Store.
     @Test func onlyADevelopmentBuildsReportsAreTheBuilders() {

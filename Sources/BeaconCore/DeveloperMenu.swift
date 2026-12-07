@@ -86,6 +86,13 @@ public struct DeveloperAction: Sendable, Identifiable {
 public struct DeveloperMenuConfiguration: Sendable {
     /// Which builds offer the menu.
     public var availability: DeveloperMenuAvailability
+    /// Whether the account signed in to the host is the builder's own. When
+    /// it answers true the menu is offered in every build, TestFlight and
+    /// the App Store included, and the plan picked in it is in force there
+    /// too. The host decides how it knows (a mark its server keeps on the
+    /// account). Asked at launch and whenever the host calls
+    /// `Beacon.refreshDeveloperMenuOwner()`. `.never` still means never.
+    public var isOwner: (@Sendable () async -> Bool)?
     /// Puts the app back to the start of onboarding.
     public var runOnboardingAgain: (@MainActor @Sendable () -> Void)?
     /// The plans the builder can switch between, built from the host's
@@ -103,6 +110,7 @@ public struct DeveloperMenuConfiguration: Sendable {
     public var resetToFreshInstall: (@Sendable () async throws -> Void)?
 
     public init(availability: DeveloperMenuAvailability = .automatic,
+                isOwner: (@Sendable () async -> Bool)? = nil,
                 runOnboardingAgain: (@MainActor @Sendable () -> Void)? = nil,
                 plans: [DeveloperPlan] = [],
                 healthChecks: [DeveloperHealthCheck] = [],
@@ -110,6 +118,7 @@ public struct DeveloperMenuConfiguration: Sendable {
                 resetErases: String = "everything this app keeps on this device",
                 resetToFreshInstall: (@Sendable () async throws -> Void)? = nil) {
         self.availability = availability
+        self.isOwner = isOwner
         self.runOnboardingAgain = runOnboardingAgain
         self.plans = plans
         self.healthChecks = healthChecks
@@ -148,8 +157,9 @@ public struct DeveloperPlanStore: @unchecked Sendable {
     }
 
     /// The entitlements to use instead of the real answer, or nil for the
-    /// real answer. Always nil when the build does not offer the menu, so a
-    /// TestFlight or App Store build never sees a pretend plan.
+    /// real answer. Always nil when the menu is not offered, so a TestFlight
+    /// or App Store copy never sees a pretend plan unless the builder's own
+    /// account is signed in to it.
     public func entitlementOverride(plans: [DeveloperPlan], menuOffered: Bool) -> Set<String>? {
         guard menuOffered else { return nil }
         return plan(from: plans)?.entitlements

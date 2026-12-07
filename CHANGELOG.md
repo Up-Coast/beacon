@@ -4,6 +4,18 @@
 
 Each entry is the text of that version's GitHub release.
 
+## 0.18.0
+
+The builder's own account opens the Developer menu in every build.
+
+### Added
+
+- **`isOwner` on `DeveloperMenuConfiguration`.** Give it a closure that answers whether the account signed in to your app is your own. While it answers true, the Developer menu is offered in every build, TestFlight and the App Store included, and the access picked in it is in force there too. Call `Beacon.refreshDeveloperMenuOwner()` after a sign-in or a sign-out. `.never` still turns the menu off everywhere.
+
+### Changed
+
+- **The plan picker is titled Access.** It works as before.
+
 ## 0.17.0
 
 The Developer menu takes your own tap-to-run actions.

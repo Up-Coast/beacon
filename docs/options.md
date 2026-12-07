@@ -383,6 +383,7 @@ Beacon.configure(BeaconConfiguration(
     transport: RelayTransport(endpoint: relayURL, appToken: relayToken),
     hostNotes: { [SettingEntry(name: "Server", value: Backend.baseURL.absoluteString)] },
     developerMenu: DeveloperMenuConfiguration(
+        isOwner: { await Session.shared.isOwnerAccount() },
         runOnboardingAgain: { AppState.shared.showOnboarding = true },
         plans: [
             DeveloperPlan(id: "free", title: "Free"),
@@ -410,8 +411,9 @@ NavigationStack {
 | `DeveloperMenuConfiguration` field | Type | Default | What it does |
 |---|---|---|---|
 | `availability` | `DeveloperMenuAvailability` | `.automatic` | `.automatic` offers the menu in development builds only. `.always` offers it in every build, for a Mac app whose builder builds are Developer ID signed. `.never` turns it off. |
+| `isOwner` | `(() async -> Bool)?` | `nil` | Answers whether the signed-in account is your own. While true, the menu is offered in every build. See [The owner's account](#the-owners-account). |
 | `runOnboardingAgain` | `(@MainActor () -> Void)?` | `nil` | Shows the row Run onboarding again, which calls it. |
-| `plans` | `[DeveloperPlan]` | `[]` | Shows a plan picker. |
+| `plans` | `[DeveloperPlan]` | `[]` | Shows the Access picker. |
 | `healthChecks` | `[DeveloperHealthCheck]` | `[]` | Named checks, run when the menu opens and on Run again. |
 | `actions` | `[DeveloperAction]` | `[]` | Named rows under Actions. Each runs only when tapped. |
 | `resetErases` | `String` | `everything this app keeps on this device` | What the reset erases, named in its confirmation. |
@@ -422,6 +424,18 @@ A part you leave out is not shown. Build details and Report a problem are always
 Build details shows the version, the commit and your `hostNotes` rows, read-only and copyable. Every report carries the same rows, so you put them in `hostNotes` once.
 
 Report a problem opens the usual report sheet, with the screenshot, the log and the build details.
+
+### The owner's account
+
+`.automatic` offers the menu in builds you run from Xcode or install straight from the Mac. Set `isOwner` to offer it to your own account in every other build too, TestFlight and the App Store included.
+
+`isOwner` is your closure. It answers true when the account signed in to the app is yours. Keep the mark on your server (for example a custom claim on the account) and never in the app, so no other account can set it.
+
+Beacon asks at launch. Call `Beacon.refreshDeveloperMenuOwner()` after a sign-in or a sign-out.
+
+While `isOwner` answers true, the access you pick in the menu is in force in that build. `.never` still turns the menu off everywhere.
+
+Your server makes the final decision on what an account may do. Send it the access you picked (`Beacon.developerPlan?.id`) and have it obey that only for the owner's account. An access the server does not know about changes what the app shows and nothing else.
 
 ### Plans
 
@@ -441,7 +455,7 @@ let entitlements = Beacon.developerEntitlementOverride ?? Set(customerInfo.entit
 
 `Beacon.developerPlan` is the plan in force, or nil.
 
-Both are always nil when the menu is not offered, so TestFlight and the App Store always get the real answer. Both are read on the main actor.
+Both are always nil when the menu is not offered, so everyone but you always gets the real answer. Both are read on the main actor.
 
 ### Health checks
 

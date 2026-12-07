@@ -2,7 +2,7 @@
 
 # Beacon
 
-*Last updated: 2026-12-02*
+*Last updated: 2026-12-06*
 
 Beacon is bug, feature-request and feedback reporting for macOS 26 and iOS 26 apps, and for websites. A tester presses a button in your app, and the report arrives with the app version, build, device and, from the in-app sheet, the app's log, screenshots and a screen recording. A Claude session then works each report by a written triage policy: it reproduces it, fixes what is small, and explains the rest.
 
@@ -81,7 +81,7 @@ The [Quickstart](docs/quickstart.md) has the full steps. The relay is the defaul
 
 In every build, App Store included, put the version line in Settings: `BeaconVersionLabel()` shows `Version 1.4 (212)`.
 
-In builds you run yourself, `BeaconDeveloperMenuLink()` adds the Developer menu: run onboarding again, switch plans, build details, health checks, your own actions, report a problem and reset to a fresh install. A report you file from your own build is marked `from-builder` and built straight away. See [Options](docs/options.md#the-developer-menu).
+In builds you run yourself, and in every build while your own account is signed in, `BeaconDeveloperMenuLink()` adds the Developer menu: run onboarding again, switch access, build details, health checks, your own actions, report a problem and reset to a fresh install. A report you file from your own build is marked `from-builder` and built straight away. See [Options](docs/options.md#the-developer-menu).
 
 ## What is in this repository
 

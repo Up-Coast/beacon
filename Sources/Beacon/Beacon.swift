@@ -54,7 +54,7 @@ public enum Beacon {
         ShakeToReport.shared.isEnabled = configuration.opensReportOnShake
         Task {
             await BeaconAvailability.shared.resolve(
-                for: audience, developerMenu: configuration.developerMenu.availability)
+                for: audience, developerMenu: configuration.developerMenu)
             if isOffered && configuration.showsFloatingButton {
                 FloatingReportButton.shared.show()
             } else {
@@ -85,12 +85,21 @@ public enum Beacon {
 
     public static var isConfigured: Bool { stored != nil }
 
-    /// Whether this build offers the Developer menu: a build run from Xcode
-    /// or installed straight from the Mac, unless the configuration's
-    /// `developerMenu.availability` says otherwise. False until settled, and
-    /// views that read it are redrawn when it is.
+    /// Whether the Developer menu is offered: in a build run from Xcode or
+    /// installed straight from the Mac, and in any build while the builder's
+    /// own account is signed in (`developerMenu.isOwner`), unless the
+    /// configuration's `developerMenu.availability` says otherwise. False
+    /// until settled, and views that read it are redrawn when it is.
     public static var isDeveloperMenuOffered: Bool {
         isConfigured && BeaconAvailability.shared.isDeveloperMenuOffered
+    }
+
+    /// Asks the host's `developerMenu.isOwner` again. Call it after a sign-in
+    /// or a sign-out, so the menu appears for the builder's own account and
+    /// goes when they leave.
+    public static func refreshDeveloperMenuOwner() async {
+        guard isConfigured else { return }
+        await BeaconAvailability.shared.resolveOwner(configuration.developerMenu)
     }
 
     /// The plan the builder picked in the Developer menu, or the development
@@ -102,8 +111,8 @@ public enum Beacon {
     }
 
     /// The entitlements the app should act on instead of its subscription
-    /// service's answer, or nil to use the real answer. Always nil in
-    /// TestFlight and App Store builds.
+    /// service's answer, or nil to use the real answer. Always nil when the
+    /// Developer menu is not offered.
     public static var developerEntitlementOverride: Set<String>? {
         guard isConfigured else { return nil }
         return DeveloperPlanStore().entitlementOverride(
