@@ -31,6 +31,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.parse
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import labels
@@ -182,12 +183,25 @@ def api(method, path, payload=None, dry=False, allow=()):
     return json.loads(out.stdout) if out.stdout.strip() else {}
 
 
+def label_exists(repo, name):
+    """True when the repo already has the label (a read any account may do)."""
+    try:
+        api("GET", "repos/%s/labels/%s" % (repo, urllib.parse.quote(name, safe="")))
+        return True
+    except Refused:
+        return False
+
+
 def ensure_labels(repo, names, dry):
     for n in names:
         l = labels.BY_NAME.get(n)
         if l is None:
             if not labels.allowed(n):
                 raise Refused("%r is not in Scripts/labels.json." % n)
+            continue
+        # The upcoastai account has triage access: it may apply labels but not
+        # create them (GitHub answers 404). Create only a label the repo lacks.
+        if not dry and label_exists(repo, n):
             continue
         api("POST", "repos/%s/labels" % repo, {"name": n, "color": l["color"], "description": l["description"]}, dry, allow=("already_exists",))
 
