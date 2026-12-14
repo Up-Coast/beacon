@@ -3,7 +3,7 @@ import Foundation
 @testable import BeaconCore
 @testable import BeaconGitHub
 
-/// Files one real issue, with one real attachment, on a real repository.
+/// Files one real issue, with a note about its attachment, on a real repository.
 ///
 /// Skipped unless both environment variables are set, so `swift test` on a
 /// laptop or in CI never touches the network. Run it on purpose:
@@ -11,9 +11,9 @@ import Foundation
 ///     BEACON_LIVE_GITHUB_REPO=owner/name BEACON_LIVE_GITHUB_TOKEN=$(gh auth token) \
 ///         swift test --filter LiveTransportTests
 ///
-/// It proves the three REST calls the direct transport makes — ensure the
-/// attachment branch, put a file on it, create the issue — against GitHub
-/// as it is today, which no mock can. The issue it files is titled so it
+/// It proves the one REST call the direct transport makes, create the
+/// issue, against GitHub as it is today, which no mock can. Files are
+/// never committed anywhere: the issue says they stayed on the device. The issue it files is titled so it
 /// can be found and closed afterwards.
 private enum LiveGitHub {
     static var configured: Bool {
@@ -25,7 +25,7 @@ private enum LiveGitHub {
 @Suite("Live GitHub transport", .enabled(if: LiveGitHub.configured))
 struct LiveTransportTests {
 
-    @Test func filesAnIssueWithAnAttachment() async throws {
+    @Test func filesAnIssueAndSaysTheFileStayedOnTheDevice() async throws {
         let env = ProcessInfo.processInfo.environment
         let parts = env["BEACON_LIVE_GITHUB_REPO"]!.split(separator: "/").map(String.init)
         try #require(parts.count == 2)
@@ -34,8 +34,7 @@ struct LiveTransportTests {
         let transport = GitHubIssueTransport(client: client)
 
         // The attachment goes on the report, so the renderer writes the
-        // "What they attached" section the transport puts the link under —
-        // the same way the sheet builds a submission.
+        // "What they attached" section, the same way the sheet builds a submission.
         let attachment = Attachment(kind: .userFile, filename: "live-test.txt",
                                     data: Data("filed by LiveTransportTests\n".utf8))
         let report = FeedbackReport(
@@ -43,7 +42,7 @@ struct LiveTransportTests {
             title: "[Beacon live test] the direct transport files an issue",
             body: .bug(BugBody(
                 whatHappened: "This issue was filed by LiveTransportTests to prove the direct GitHub transport.",
-                expected: "An issue with this title, the beacon labels, and one attachment link.",
+                expected: "An issue with this title, the beacon labels, and a note that the file was not sent.",
                 steps: ["Run swift test --filter LiveTransportTests with the two variables set"],
                 reproducibility: .everyTime)),
             impact: .noticed,
@@ -57,12 +56,13 @@ struct LiveTransportTests {
         #expect(receipt.issueNumber != nil)
         #expect(receipt.url != nil)
 
-        // The issue must link the file, not merely name it.
+        // The issue names the file and says it was not sent, and no branch exists.
         let number = try #require(receipt.issueNumber)
         let issue = try await client.send("GET", "\(client.repoPath)/issues/\(number)")
         let body = issue["body"] as? String ?? ""
         #expect(body.contains("live-test.txt"))
-        #expect(body.contains("beacon-attachments"))
+        #expect(body.contains("kept on the reporter's device"))
+        #expect(!body.contains("beacon-attachments"))
         print("LIVE_ISSUE_NUMBER=\(receipt.issueNumber ?? -1) \(receipt.url?.absoluteString ?? "")")
     }
 }

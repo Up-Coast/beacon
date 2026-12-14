@@ -2,7 +2,7 @@
 
 import {
   allowedLabels, ANSWERS, appJWT, clientAddress, type Config, dependencies, handle, loadConfig,
-  MAX_ATTACHMENT_BASE64, MAX_REQUEST_BYTES, RateLimiter, readCapped, routeFor, safeFilename, tokenMatches,
+  MAX_ATTACHMENT_BASE64, MAX_REQUEST_BYTES, attachmentsNote, fileReport, kindOf, RateLimiter, readCapped, routeFor, safeFilename, tokenMatches,
   validatePayload,
 } from "./relay.ts";
 
@@ -233,16 +233,9 @@ function pretendGitHub(calls: string[]): typeof fetch {
     const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
     if (url === "repos/team/found/installation") return json(200, { id: 999 });
     if (url.endsWith("/access_tokens")) return json(201, { token: "installation-token", expires_at: "2999-01-01T00:00:00Z" });
-    if (url.includes("/git/ref/heads/beacon-attachments")) return json(200, { object: { sha: "abc" } });
-    if (url.includes("/contents/") && url.includes("exists.png")) {
-      return init?.method === "PUT"
-        ? json(422, { message: "\"sha\" wasn't supplied." })
-        : json(200, { html_url: "https://example.com/exists.png" });
-    }
-    if (url.includes("/contents/")) return json(201, { content: { html_url: "https://example.com/shot.png" } });
     if (url.endsWith("/issues")) {
       const sent = JSON.parse(String(init?.body));
-      assert(sent.body.includes("[`shot.png`](https://example.com/shot.png)"), "the filename became a link");
+      assert(!sent.body.includes("beacon-attachments"), "no branch is named");
       assert(!sent.labels.includes("made-up"), "unknown labels are dropped");
       return json(201, { number: 42, html_url: "https://example.com/issues/42" });
     }
@@ -261,13 +254,51 @@ const post = (body: unknown, token = "secret-app-token") =>
     body: JSON.stringify(body),
   });
 
-Deno.test("a report is filed with its attachment linked, and the issue comes back", async () => {
+Deno.test("a report is filed with its attachment held, and the issue says so", async () => {
   const calls: string[] = [];
-  const deps = { ...dependencies(await testConfig(), pretendGitHub(calls)), log: () => {} };
+  const held: string[] = [];
+  const hold = (path: string) => { held.push(path); return Promise.resolve("stored" as const); };
+  const deps = { ...dependencies(await testConfig(), pretendGitHub(calls)), log: () => {}, hold };
   const response = await handle(post(report()), deps);
   equal(response.status, 201);
   equal(await response.json(), { issue_number: 42, html_url: "https://example.com/issues/42" });
-  assert(calls.includes("PUT repos/team/feedback/contents/.beacon/attachments/BN-ABC123/shot.png"), calls.join("\n"));
+  equal(held, ["BN-ABC123/shot.png"]);
+  assert(!calls.some((c) => c.includes("/contents/") || c.includes("/git/")), "nothing is committed: " + calls.join("\n"));
+});
+
+Deno.test("the issue lists held files with their kinds, and files it could not hold", () => {
+  const note = attachmentsNote(["shot.png", "clip.mov"], [{ name: "huge.pdf", why: "over the board's 32 MiB limit per file" }]);
+  assert(note.includes("`shot.png` (picture)"));
+  assert(note.includes("`clip.mov` (video)"));
+  assert(note.includes("`huge.pdf` (PDF): over the board's 32 MiB limit per file"));
+  equal(kindOf("notes.md"), "text or document");
+});
+
+Deno.test("a relay with no place to hold files still files the report and says the files were not kept", async () => {
+  let body = "";
+  const fetchFn = (async (input: string | URL | Request, init?: RequestInit) => {
+    if (String(input).endsWith("/issues")) body = JSON.parse(String(init?.body)).body;
+    return new Response(JSON.stringify({ number: 1, html_url: "https://example.com/1" }), { status: 201 });
+  }) as typeof fetch;
+  const payload = { title: "t", body: "b", labels: [], reference: "BN-ABC123", account: "a", app: "",
+    attachments: [{ filename: "shot.png", base64: "AQID" }] };
+  const target = { owner: "team", repo: "feedback", installationId: "1" };
+  await fileReport(payload, target, "t", fetchFn);
+  assert(body.includes("no place to hold files"), body);
+  assert(!body.includes("beacon-attachments"));
+});
+
+Deno.test("a file the hold refuses to take is reported as kept on the device", async () => {
+  let body = "";
+  const fetchFn = (async (input: string | URL | Request, init?: RequestInit) => {
+    if (String(input).endsWith("/issues")) body = JSON.parse(String(init?.body)).body;
+    return new Response(JSON.stringify({ number: 1, html_url: "https://example.com/1" }), { status: 201 });
+  }) as typeof fetch;
+  const payload = { title: "t", body: "b", labels: [], reference: "BN-ABC123", account: "a", app: "",
+    attachments: [{ filename: "shot.png", base64: "AQID" }] };
+  const target = { owner: "team", repo: "feedback", installationId: "1" };
+  await fileReport(payload, target, "t", fetchFn, () => Promise.reject(new Error("bucket down")));
+  assert(body.includes("could not hold it"), body);
 });
 
 Deno.test("with no installation id set, the repository's installation is looked up", async () => {
@@ -279,19 +310,6 @@ Deno.test("with no installation id set, the repository's installation is looked 
   const deps = { ...dependencies(config, pretendGitHub(calls)), log: () => {} };
   equal((await handle(post(report()), deps)).status, 201);
   assert(calls.includes("POST app/installations/999/access_tokens"), calls.join("\n"));
-});
-
-Deno.test("a report sent again uses the attachment it already committed", async () => {
-  const calls: string[] = [];
-  const deps = { ...dependencies(await testConfig(), pretendGitHub(calls)), log: () => {} };
-  const resent = report({
-    body: "## What they attached\n\n- `exists.png` (3 B)\n- `shot.png` (3 B)\n",
-    attachments: [{ filename: "exists.png", base64: "AQID" }, { filename: "shot.png", base64: "AQID" }],
-    labels: ["beacon", "made-up"],
-  });
-  equal((await handle(post(resent), deps)).status, 201);
-  assert(calls.includes("GET repos/team/feedback/contents/.beacon/attachments/BN-ABC123/exists.png?ref=beacon-attachments"),
-    calls.join("\n"));
 });
 
 Deno.test("a wrong token files nothing", async () => {

@@ -52,7 +52,7 @@ The page adds the browser's user agent to every report. When the link has no lan
 
 1. The report is saved to the page's shared store as `reports/<reference>`, with each image as its own record under it.
 2. The page publishes a new version of its `data/doorbell.json` file holding the reference and the time. This wakes a Claude session that is watching the page.
-3. The pickup (`Triage/PICKUP.md`) reads new reports. For an app whose `tracker` is `github`, it files a GitHub issue and commits the images to the repository's `beacon-attachments` branch under `.beacon/attachments/<reference>/`. For an app whose `tracker` is `board`, the report is worked on the page and stays there.
+3. The pickup (`Triage/PICKUP.md`) reads new reports. For an app whose `tracker` is `github`, it files a GitHub issue and keeps every attachment (pictures, videos, PDFs and text, each up to 32 MB) in the board's own file store, listed on the report. The issue's "What they attached" section names the files and their kinds; no file is ever committed to the repository. A Word, Pages or other document is converted to a PDF first. For an app whose `tracker` is `board`, the report is worked on the page and stays there.
 
 The page only works for someone signed in to Claude as a member of the organization that owns it. Anyone who can open the page sees its dashboard, which lists every report with its words and images.
 
@@ -168,13 +168,13 @@ Only to the transport the app configures. The transports and their settings are 
 
 | Transport | Where the report goes |
 |---|---|
-| `GitHubIssueTransport` | An issue on the repository, filed under the tester's own GitHub account. Attachments are committed to the `beacon-attachments` branch under `.beacon/attachments/<reference>/` and linked from the issue |
+| `GitHubIssueTransport` | An issue on the repository, filed under the tester's own GitHub account. The issue carries no files; it names them and says they stayed on the tester's device |
 | `SignedInGitHubIssueTransport` | The same, as whoever signed in from inside the app. The token is read from the keychain when the report is sent |
-| `RelayTransport` | Your relay receives the title, body, labels, reference, account, whether the account is anonymous, the app's bundle identifier, the contact if the tester left one, and the attachments, and files the issue. The tester is told only that the team has it |
+| `RelayTransport` | Your relay receives the title, body, labels, reference, account, whether the account is anonymous, the app's bundle identifier, the contact if the tester left one, and the attachments, and files the issue. The relay holds the attachments in its own private bucket until the pickup moves them into the board's file store and deletes them there. The tester is told only that the team has it |
 | `LocalBundleTransport` | Nowhere. The saved copy stays on the device for the tester to hand over |
 | `FallbackTransport` | The first transport, or the second when the first fails |
 
-A tester who can read the repository but not write to it still gets their report filed. GitHub refuses their attachments, so the issue says the files stayed on the tester's device, and the saved copy on the device keeps them. GitHub also drops the labels from an issue filed by someone without write access, which is why [Setup: the GitHub path](setup-github.md) asks for write access for every tester.
+Sending straight to GitHub carries no files: the issue names them and says they stayed on the tester's device, and the saved copy on the device keeps them. A relay holds them for the board instead. GitHub also drops the labels from an issue filed by someone without write access, which is why [Setup: the GitHub path](setup-github.md) asks for write access for every tester.
 
 Beacon makes network calls only to send through the transport and, for the GitHub transports, to sign the tester in to GitHub.
 
@@ -194,6 +194,6 @@ Off unless the app turns it on. When it is on, the app may send named details on
 
 Beacon deletes nothing.
 
-- **Page reports** stay in the page's store, and the images committed for GitHub apps stay on the `beacon-attachments` branch, and the owner's own images added in Your changes stay in the page's store (`ownerAttachments`).
-- **Sheet reports** stay in the saved copy on the tester's device until someone deletes it. The issue and the `beacon-attachments` branch follow the repository's own rules.
+- **Page reports** stay in the page's store, with every tester attachment kept in the board's file store, and the owner's own images added in Your changes stay in the page's store (`ownerAttachments`).
+- **Sheet reports** stay in the saved copy on the tester's device until someone deletes it. The issue follows the repository's own rules.
 - **Consent records** stay in the app's `UserDefaults`, or in the app's `consentStore`.

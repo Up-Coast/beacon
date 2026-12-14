@@ -65,16 +65,6 @@ struct TransportTests {
         _ = try await transport.submit(submission())
         #expect(box.message()?.contains("network is down") == true)
     }
-
-    @Test func attachmentFilenamesBecomeLinksWithoutChangingTheProse() {
-        let transport = GitHubIssueTransport(
-            client: GitHubClient(owner: "your-org", repository: "harbour", token: "x"))
-        let body = "## What they attached\n\n- `shot.png` (12 KB)\n"
-        let rewritten = transport.insertAttachmentLinks(
-            [("shot.png", URL(string: "https://example.com/shot.png")!)], into: body)
-        #expect(rewritten.contains("[`shot.png`](https://example.com/shot.png)"))
-        #expect(rewritten.contains("(12 KB)"))
-    }
 }
 
 final class ErrorBox: @unchecked Sendable {

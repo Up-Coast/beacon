@@ -97,7 +97,9 @@ export const BUCKET_SETTINGS = {
  * object. The first write creates the bucket with `BUCKET_SETTINGS`, so setting
  * the store up needs no access to the project's keys.
  */
-export function storeInBucket(config: SupabaseStoreConfig, fetchFn: typeof fetch = fetch) {
+export function storeInBucket(
+  config: SupabaseStoreConfig, fetchFn: typeof fetch = fetch, settings: object = BUCKET_SETTINGS,
+) {
   const authorization = `Bearer ${config.secretKey}`;
   const put = (path: string, bytes: Uint8Array) =>
     fetchFn(`${config.supabaseUrl}/storage/v1/object/${config.bucket}/${path}`, {
@@ -109,7 +111,7 @@ export function storeInBucket(config: SupabaseStoreConfig, fetchFn: typeof fetch
     fetchFn(`${config.supabaseUrl}/storage/v1/bucket`, {
       method: "POST",
       headers: { Authorization: authorization, "Content-Type": "application/json" },
-      body: JSON.stringify({ id: config.bucket, name: config.bucket, ...BUCKET_SETTINGS }),
+      body: JSON.stringify({ id: config.bucket, name: config.bucket, ...settings }),
     });
   return async (path: string, bytes: Uint8Array): Promise<StoreResult> => {
     let response = await put(path, bytes);

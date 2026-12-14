@@ -31,16 +31,11 @@ import BeaconCore
 
 public struct GitHubIssueTransport: ReportTransport {
     public var client: GitHubClient
-    /// The branch attachments are committed to. Its own branch, so a
-    /// report can never land on a branch anyone builds from.
-    public var attachmentBranch: String
     /// Where the repository can be browsed, for the receipt's link.
     public var repositoryDescription: String
 
-    public init(client: GitHubClient,
-                attachmentBranch: String = "beacon-attachments") {
+    public init(client: GitHubClient) {
         self.client = client
-        self.attachmentBranch = attachmentBranch
         self.repositoryDescription = "\(client.owner)/\(client.repository)"
     }
 
@@ -50,27 +45,16 @@ public struct GitHubIssueTransport: ReportTransport {
 
     public var destination: ReportDestination { .gitHub }
 
+    /// GitHub's API cannot attach a file to an issue, and Beacon never
+    /// commits files to a branch for it. A phone sending straight to GitHub
+    /// has no way into the board's file store either, so this route sends
+    /// the words and says in the issue which files stayed on the device.
+    /// An app whose reporters attach files uses the relay (`RelayTransport`),
+    /// which holds them until the pickup moves them to the board.
     public func submit(_ submission: ReportSubmission) async throws -> SubmissionReceipt {
         var body = submission.issue.body
-        var attachmentsRefused = false
-
-        // Attachments first: an issue that links to files which failed to
-        // upload is worse than one that says the upload failed.
-        if !submission.attachments.isEmpty {
-            do {
-                let links = try await uploadAttachments(submission)
-                if !links.isEmpty {
-                    body = insertAttachmentLinks(links, into: body)
-                }
-            } catch let error as TransportError where Self.isWriteRefusal(error) {
-                // GitHub lets anyone who can read a repository open an
-                // issue on it, but only people who can write to it can
-                // commit files. The words still go; the issue says the
-                // files didn't.
-                attachmentsRefused = true
-                body += Self.attachmentsRefusedNote
-            }
-        }
+        let hasFiles = !submission.attachments.isEmpty
+        if hasFiles { body += Self.attachmentsKeptNote }
 
         let issue = try await client.createIssue(
             title: submission.issue.title,
@@ -79,9 +63,9 @@ public struct GitHubIssueTransport: ReportTransport {
 
         var summary = "Filed as issue #\(issue.number) on \(repositoryDescription). "
             + "Anyone on the team can read it, and we may come back to you about it."
-        if attachmentsRefused {
-            summary += " Your attachments couldn't go with it, because this GitHub account "
-                + "can't add files to the repository. They're saved on \(PlatformWording.thisDevice)."
+        if hasFiles {
+            summary += " Your attachments couldn't go with it, because sending straight to GitHub "
+                + "can't carry files. They're saved on \(PlatformWording.thisDevice)."
         }
         return SubmissionReceipt(
             summary: summary,
@@ -90,48 +74,13 @@ public struct GitHubIssueTransport: ReportTransport {
             isFiled: true)
     }
 
-    /// A refusal that means "this account may not write here", as opposed
-    /// to a network failure or a missing repository the issue call would
-    /// hit too.
-    static func isWriteRefusal(_ error: TransportError) -> Bool {
-        if case .rejected(let status, _) = error { return status == 403 || status == 404 }
-        return false
-    }
-
-    static let attachmentsRefusedNote = """
+    static let attachmentsKeptNote = """
 
         > [!NOTE]
-        > The reporter attached files, but their GitHub account can't add files to this \
-        repository, so none are linked here. The files are kept on the reporter's device.
+        > The reporter attached files, but this route cannot carry files, so none are on the \
+        board report. The files are kept on the reporter's device; the names are listed above.
 
         """
-
-    func uploadAttachments(_ submission: ReportSubmission) async throws -> [(String, URL)] {
-        try await client.ensureBranch(attachmentBranch)
-        var links: [(String, URL)] = []
-        for attachment in submission.attachments {
-            let path = ".beacon/attachments/\(submission.report.reference)/\(attachment.filename)"
-            let url = try await client.putFile(
-                path: path,
-                data: attachment.data,
-                message: "Beacon attachment for \(submission.report.reference)",
-                branch: attachmentBranch)
-            if let url { links.append((attachment.filename, url)) }
-        }
-        return links
-    }
-
-    /// Rewrite the attachments section so each filename becomes a link.
-    /// The list is already there from the renderer; this only makes the
-    /// names clickable, so the issue reads the same either way.
-    func insertAttachmentLinks(_ links: [(String, URL)], into body: String) -> String {
-        var output = body
-        for (filename, url) in links {
-            output = output.replacingOccurrences(
-                of: "- `\(filename)`", with: "- [`\(filename)`](\(url.absoluteString))")
-        }
-        return output
-    }
 }
 
 // MARK: - Direct to GitHub, as whoever is signed in
@@ -145,14 +94,11 @@ public struct SignedInGitHubIssueTransport: ReportTransport {
     public var owner: String
     public var repository: String
     public var account: GitHubAccount
-    public var attachmentBranch: String
 
-    public init(owner: String, repository: String, account: GitHubAccount,
-                attachmentBranch: String = "beacon-attachments") {
+    public init(owner: String, repository: String, account: GitHubAccount) {
         self.owner = owner
         self.repository = repository
         self.account = account
-        self.attachmentBranch = attachmentBranch
     }
 
     public var destinationDescription: String {
@@ -166,8 +112,7 @@ public struct SignedInGitHubIssueTransport: ReportTransport {
             throw TransportError.notConfigured("nobody is signed in to GitHub")
         }
         let transport = GitHubIssueTransport(
-            client: GitHubClient(owner: owner, repository: repository, token: token),
-            attachmentBranch: attachmentBranch)
+            client: GitHubClient(owner: owner, repository: repository, token: token))
         do {
             return try await transport.submit(submission)
         } catch TransportError.rejected(status: 401, let detail) {

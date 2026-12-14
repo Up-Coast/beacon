@@ -19,10 +19,10 @@ What is proven by a test, what is proven by having run it, what is written but h
 | The app map: JSON round trip, a newer schema refused, hidden areas routable but not offered, sentinels always rendering a name | `BeaconCoreTests` |
 | The inbox link: keys carried, blanks left out, existing query kept, and the Swift key list matching a copy of the page's list | `BeaconCoreTests` |
 | The log ring, the folder scan (a known string written into a scanned tree is asserted absent), and the report archive | `BeaconDiagnosticsTests` |
-| Transports: saving locally never claims to have filed, the fallback takes over and says why, attachment links leave the prose alone, GitHub status codes become sentences, an oversize relay report is refused before upload | `BeaconGitHubTests` |
+| Transports: saving locally never claims to have filed, the fallback takes over and says why, a direct report names its files and says none were sent, GitHub status codes become sentences, an oversize relay report is refused before upload | `BeaconGitHubTests` |
 | The signed-in account: a kept token comes back with its reporter, a second person replaces the first with no token left behind, signing out leaves nothing, and a report with nobody signed in is refused in words rather than sent without a token. These skip themselves where there is no usable keychain, which is every iOS Simulator run | `BeaconGitHubTests` |
 | Refusals name the real cause: an unregistered Client ID says so rather than blaming the network, GitHub's own description wins when it sends one, and an unsigned build is told it has no keychain | `BeaconGitHubTests` |
-| Attachments refused for want of write access (403, 404) let the issue go without them; a dead network does not | `BeaconGitHubTests` |
+| The relay holds attached files instead of committing them, names held and unkept files in the issue, and still files the report when it cannot hold one | `relay_test.ts` |
 | Who a build offers reporting to: the App Store's environment maps to development, TestFlight and App Store, and `.testBuilds` keeps the button out of App Store builds | `BeaconTests` |
 | `AppIdentity.mainBundle`: a bundle without the keys gives empty values rather than guesses, and the commit is kept because no bundle can know it | `BeaconCoreTests` |
 | Seeding: both switches required, a missing folder is safe, every outcome explains itself | `BeaconCoreTests` |
@@ -43,7 +43,7 @@ What is proven by a test, what is proven by having run it, what is written but h
 | `beacon-triage.yml` parses with both jobs, and the triage job depends on the preflight's answer. The guard itself has not run on GitHub: no adopting repository has the workflow committed yet | 2026-09-17 |
 | The whole package builds for macOS 26 and the iOS 26 Simulator under strict concurrency with no warnings | 2026-09-07 |
 | The sheet on iOS, walked end to end in `Examples/BeaconExample` on a simulator: walkthrough, consent, the bug form, a screenshot taken from inside the sheet that shows the app and not the form, the recording strip, a photo picked from the library, review with the full issue preview, the on-device check, and a report saved to the app's container with the log tail and the simulated device in it | 2026-09-07 |
-| Filing to GitHub: `LiveTransportTests` against a private repository created the attachment branch, committed a file to it, and filed an issue with labels and the attachment linked | 2026-09-07 |
+| Filing to GitHub: `LiveTransportTests` against a private repository filed an issue with labels | 2026-09-07 |
 | The page published as an artifact with `db` and `artifact`: a real send became a report document, was filed as a GitHub issue by the pickup, and the outcome came back onto the board | 2026-09-07 |
 | A cloud routine read the page's database with the Artifact tool. It could not file issues: no `gh`, no git credentials, and no Swift on a Linux runner | 2026-09-04 |
 
@@ -73,7 +73,7 @@ Nothing here is known to be broken. None of it has been proven right either.
 - **The iOS build is not in CI.** `ci.yml` builds and tests on macOS only, so an iOS-only break is found by hand.
 - **`beacon-triage.yml` does not start `beacon-reproduce.yml`.** Its comment says the macOS leg is handed off; nothing in the workflow, the policy or the skill does that. A run that needs macOS has to be started by hand.
 - **The triage workflow in this repository is switched off.** It failed on every scheduled run because the Claude GitHub App is not installed here. It stays off until the owner asks for it.
-- **Attachments on a private repository do not preview.** Images are committed to the `beacon-attachments` branch and link rather than render inline, because raw URLs on a private repository need authentication.
+- **Direct-to-GitHub reports carry no files.** GitHub's API cannot attach one and Beacon commits none to a branch; the issue names the files and says they stayed on the device. Files reach the board's file store through the page (stored at send) or through a relay (held, then moved by the pickup). The page's `assets` capability must be declared on the published page for files other than pictures; without it the page keeps shrunk pictures only.
 - **The doorbell waking a session has never been observed.** A send happened while a watch showed connected and no notice arrived. A scheduled pickup covers it either way.
 - **A cloud routine cannot build, fix or reach a private repository.** It reads the page and can file; everything past that needs a machine with `gh`, git credentials and Swift.
 - **The page carries no log tail, settings or folder shape.** Only the native sheet collects those. This is a deliberate limit, not an oversight.

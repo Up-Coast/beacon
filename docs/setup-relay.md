@@ -19,7 +19,6 @@ The GitHub App is what files the issues. It can reach only the repositories you 
 3. Fill in **GitHub App name** and **Homepage URL**.
 4. Under **Webhook**, untick **Active**. The relay receives no events.
 5. Under **Permissions**, **Repository permissions**, set:
-    - **Contents**: Read and write. Attachments are committed to the `beacon-attachments` branch.
     - **Issues**: Read and write.
 6. Under **Where can this GitHub App be installed?**, choose **Only on this account**.
 7. Click **Create GitHub App**.

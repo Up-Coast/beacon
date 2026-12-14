@@ -202,20 +202,19 @@ A transport is where the in-app sheet sends a finished report. Every report is s
 
 ### `SignedInGitHubIssueTransport`
 
-`SignedInGitHubIssueTransport(owner:repository:account:attachmentBranch:)`. `account` is the `GitHubAccount` you passed to `Beacon.configure`. The token is read from the keychain when a report is sent, so a tester who signs in mid-session can report at once. When GitHub answers 401, the sign-in is forgotten and the next report asks the tester to sign in again. It files the issue exactly as `GitHubIssueTransport` does.
+`SignedInGitHubIssueTransport(owner:repository:account:)`. `account` is the `GitHubAccount` you passed to `Beacon.configure`. The token is read from the keychain when a report is sent, so a tester who signs in mid-session can report at once. When GitHub answers 401, the sign-in is forgotten and the next report asks the tester to sign in again. It files the issue exactly as `GitHubIssueTransport` does.
 
 ### `GitHubIssueTransport`
 
-`GitHubIssueTransport(client:attachmentBranch:)`.
+`GitHubIssueTransport(client:)`.
 
 | Argument | Default | What it does |
 |---|---|---|
 | `client` | required | A `GitHubClient`. |
-| `attachmentBranch` | `beacon-attachments` | The branch attachments are committed to. It is created from the default branch the first time. |
 
-Attachments are committed to `.beacon/attachments/<reference>/<filename>` on that branch, and the issue links to each one. Then the issue is created with its labels.
+Files cannot go this way. GitHub's API cannot attach a file to an issue, and Beacon never commits files to a branch. The issue is created with its labels, and when the report has attachments it says so and that the files stayed on the tester's device. An app whose testers attach files uses the relay, which holds the files until the pickup moves them to the board's file store.
 
-An account that can read the repository but not write to it can still file the report's words. GitHub refuses the attachments, and the issue says so and that the files stayed on the tester's device. GitHub also drops the labels silently, so give testers push access.
+An account that can read the repository but not write to it can still file the report's words. GitHub drops the labels silently, so give testers push access.
 
 `GitHubClient(owner:repository:token:apiBase:)`. `apiBase` defaults to `https://api.github.com`.
 

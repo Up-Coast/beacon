@@ -6,10 +6,12 @@
 // report" and "the team", never of GitHub. Those messages are in ANSWERS.
 //
 // How a report is filed mirrors GitHubIssueTransport in
-// Sources/BeaconGitHub/Transports.swift, which is the reference: the same
-// attachments branch and path layout, the same link rewriting, the same
-// note when the files cannot be committed. Swift and TypeScript cannot
-// share code, so if one changes, change the other.
+// Sources/BeaconGitHub/Transports.swift, which is the reference. Files are
+// never committed to the repository: the relay holds them in its own
+// private bucket under `<reference>/<filename>` and the issue says which
+// files are held. The pickup (Triage/PICKUP.md, step d) moves them into the
+// Beacon board's file store and deletes the held copies. The note wording
+// matches the Swift one where the cases are the same.
 
 /** Every sentence the app may show the reporter. */
 export const ANSWERS = {
@@ -31,7 +33,7 @@ export const ANSWERS = {
 export const MAX_ATTACHMENT_BASE64 = 30 * 1024 * 1024;
 /** Room for the report's words and the JSON around the attachments. */
 export const MAX_REQUEST_BYTES = MAX_ATTACHMENT_BASE64 + 1024 * 1024;
-/** GitHub's issue body limit is 65,536 characters; up to 30 attachment links are added later. */
+/** GitHub's issue body limit is 65,536 characters; a note naming up to 30 held files is added later. */
 const MAX_BODY = 50_000;
 /** The labels the relay passes on, so a request cannot make the GitHub App create new ones. */
 const FIXED_LABELS = new Set([
@@ -45,7 +47,8 @@ const FIXED_LABELS = new Set([
 const AREA_LABEL = /^area:[a-z0-9][a-z0-9-]{0,44}$/;
 /** A bundle identifier, or empty when the app didn't say. */
 const BUNDLE_ID = /^([A-Za-z0-9][A-Za-z0-9.-]{0,254})?$/;
-const ATTACHMENT_BRANCH = "beacon-attachments";
+/** The board's file store takes 32 MiB at most; a bigger file is refused with a note on the issue. */
+export const MAX_STORED_FILE_BYTES = 32 * 1024 * 1024;
 const GITHUB_API = "https://api.github.com";
 
 // MARK: Configuration
@@ -313,71 +316,66 @@ async function gitHub(fetchFn: typeof fetch, token: string, method: string, path
 
 // MARK: Filing, as GitHubIssueTransport does
 
-const ATTACHMENTS_REFUSED_NOTE = `
+/** Where a held file goes: the relay's own bucket, never the repository. Create-only. */
+export type Hold = (path: string, bytes: Uint8Array) => Promise<"stored" | "exists">;
 
-> [!NOTE]
-> The reporter attached files, but the relay couldn't add them to this repository, \
-so none are linked here. The files are kept on the reporter's device.
-`;
-
-/** Make sure the attachments branch exists, creating it from the default branch's head. */
-async function ensureBranch(fetchFn: typeof fetch, token: string, repoPath: string) {
-  try {
-    await gitHub(fetchFn, token, "GET", `${repoPath}/git/ref/heads/${ATTACHMENT_BRANCH}`);
-    return;
-  } catch (error) {
-    if (!(error instanceof GitHubError) || error.status !== 404) throw error;
-  }
-  const repo = await gitHub(fetchFn, token, "GET", repoPath);
-  const head = await gitHub(fetchFn, token, "GET", `${repoPath}/git/ref/heads/${repo.default_branch ?? "main"}`);
-  await gitHub(fetchFn, token, "POST", `${repoPath}/git/refs`, {
-    ref: `refs/heads/${ATTACHMENT_BRANCH}`, sha: head.object.sha,
-  });
+const KINDS: Record<string, string> = {
+  png: "picture", jpg: "picture", jpeg: "picture", heic: "picture", heif: "picture", gif: "picture",
+  webp: "picture", tiff: "picture", bmp: "picture", svg: "picture",
+  mov: "video", mp4: "video", m4v: "video", pdf: "PDF",
+};
+/** What the file is, in the words the issue and the board use. */
+export function kindOf(filename: string): string {
+  return KINDS[(filename.split(".").pop() ?? "").toLowerCase()] ?? "text or document";
 }
 
-/**
- * Commit one attachment and return its link. A report sent again, after a
- * send that committed its files but failed before the issue, finds them
- * already there: GitHub answers 422 without the file's sha, and the file
- * already committed is used as it is.
- */
-async function putAttachment(
-  fetchFn: typeof fetch, token: string, contentsPath: string, reference: string, base64: string,
-): Promise<string | undefined> {
-  try {
-    const put = await gitHub(fetchFn, token, "PUT", contentsPath, {
-      message: `Beacon attachment for ${reference}`, content: base64, branch: ATTACHMENT_BRANCH,
-    });
-    return put?.content?.html_url;
-  } catch (error) {
-    if (!(error instanceof GitHubError) || error.status !== 422) throw error;
-    const existing = await gitHub(fetchFn, token, "GET", `${contentsPath}?ref=${ATTACHMENT_BRANCH}`);
-    return existing?.html_url;
-  }
+function decodeBase64(text: string): Uint8Array {
+  return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 }
 
-/** Attachments first, then the issue that links to them. */
+/** The note the issue carries about the files, one line each. Exported for tests. */
+export function attachmentsNote(held: string[], kept: { name: string; why: string }[]): string {
+  const lines = ["", "> [!NOTE]"];
+  if (held.length) {
+    lines.push("> The reporter attached files. They are held for the board and appear on the board report once the pickup moves them there:");
+    for (const name of held) lines.push(`> - \`${name}\` (${kindOf(name)})`);
+  }
+  if (kept.length) {
+    lines.push("> These files are not on the board report; they are kept on the reporter's device:");
+    for (const k of kept) lines.push(`> - \`${k.name}\` (${kindOf(k.name)}): ${k.why}`);
+  }
+  return lines.join("\n") + "\n";
+}
+
+/** Hold the files, then file the issue that says which are held. */
 export async function fileReport(
-  payload: Payload, target: Target, token: string, fetchFn: typeof fetch,
+  payload: Payload, target: Target, token: string, fetchFn: typeof fetch, hold?: Hold,
 ): Promise<{ issue_number: number; html_url: string }> {
   const repoPath = `repos/${target.owner}/${target.repo}`;
   let body = payload.body;
   if (payload.attachments.length) {
-    try {
-      await ensureBranch(fetchFn, token, repoPath);
-      const used = new Set<string>();
-      for (const attachment of payload.attachments) {
-        let name = safeFilename(attachment.filename);
-        while (used.has(name)) name = `_${name}`;
-        used.add(name);
-        const path = `.beacon/attachments/${payload.reference}/${encodeURIComponent(name)}`;
-        const url = await putAttachment(fetchFn, token, `${repoPath}/contents/${path}`, payload.reference, attachment.base64);
-        if (url) body = body.replaceAll("- `" + attachment.filename + "`", "- [`" + attachment.filename + "`](" + url + ")");
+    const held: string[] = [];
+    const kept: { name: string; why: string }[] = [];
+    const used = new Set<string>();
+    for (const attachment of payload.attachments) {
+      let name = safeFilename(attachment.filename);
+      while (used.has(name)) name = `_${name}`;
+      used.add(name);
+      const bytes = decodeBase64(attachment.base64);
+      if (bytes.length > MAX_STORED_FILE_BYTES) {
+        kept.push({ name: attachment.filename, why: "over the board's 32 MiB limit per file" });
+      } else if (!hold) {
+        kept.push({ name: attachment.filename, why: "this relay has no place to hold files" });
+      } else {
+        try {
+          await hold(`${payload.reference}/${name}`, bytes);
+          held.push(attachment.filename);
+        } catch {
+          kept.push({ name: attachment.filename, why: "the relay could not hold it" });
+        }
       }
-    } catch (error) {
-      if (!(error instanceof GitHubError) || (error.status !== 403 && error.status !== 404)) throw error;
-      body += ATTACHMENTS_REFUSED_NOTE;
     }
+    body += attachmentsNote(held, kept);
   }
   const issue = await gitHub(fetchFn, token, "POST", `${repoPath}/issues`, {
     title: payload.title, body, labels: payload.labels,
@@ -393,6 +391,8 @@ export interface Dependencies {
   byIP: RateLimiter;
   byDevice: RateLimiter;
   log?: (message: string) => void;
+  /** Where attached files are held until the pickup moves them to the board; without it they are not kept. */
+  hold?: Hold;
   /** The caller's address, for hosts whose platform reports it some other way than X-Forwarded-For. */
   clientAddressOf?: (request: Request) => string;
 }
@@ -501,7 +501,7 @@ async function handleReport(request: Request, deps: Dependencies): Promise<Respo
   try {
     const installation = await installationFor(target, deps.config, deps.fetchFn);
     const token = await installationToken(installation, deps.config, deps.fetchFn);
-    return answer(201, await fileReport(payload, target, token, deps.fetchFn));
+    return answer(201, await fileReport(payload, target, token, deps.fetchFn, deps.hold));
   } catch (error) {
     deps.log?.(`filing ${payload.reference} failed: ${error instanceof Error ? error.message : error}`);
     return answer(502, { error: ANSWERS.undelivered });

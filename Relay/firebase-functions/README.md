@@ -21,6 +21,10 @@ To deploy it, follow [Host the relay on Firebase](../../docs/setup-relay.md#host
 
 One secret, `RELAY_SECRETS`, holds a JSON object with the relay's setting names ([Supabase README](../supabase-edge/README.md#settings)) and the private store's. `TARGETS` is a nested object. The private key keeps its line breaks as `\n`, which the relay converts. `PRIVATE_BUCKET` names a bucket other than the project's default. The Supabase-only settings are not used.
 
+## Attached files
+
+The relay never commits files to the repository. It holds each attachment, create-only, in the project's bucket (or the one `PRIVATE_BUCKET` names) under `held-files/<reference>/<filename>`, and the issue lists the held files. The pickup (`Triage/PICKUP.md`, step d) moves them into the Beacon board's file store and deletes them here.
+
 ## Limits
 
 Each function is public, has 1 GiB of memory, a 120 second timeout and 4 concurrent requests per instance, and runs at most 3 instances (the relay) or 2 (the private store).

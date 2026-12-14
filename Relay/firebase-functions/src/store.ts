@@ -17,11 +17,14 @@ export interface ObjectBucket {
   };
 }
 
+/** Where attached files wait for the pickup, ahead of `<reference>/<filename>`. */
+export const HELD_PREFIX = "held-files/";
+
 /** `ifGenerationMatch: 0` succeeds only when no live object has the name; Storage answers 412 otherwise. */
-export function storeInCloudStorage(bucket: ObjectBucket) {
+export function storeInCloudStorage(bucket: ObjectBucket, prefix: string = OBJECT_PREFIX) {
   return async (path: string, bytes: Uint8Array): Promise<StoreResult> => {
     try {
-      await bucket.file(`${OBJECT_PREFIX}${path}`).save(Buffer.from(bytes), {
+      await bucket.file(`${prefix}${path}`).save(Buffer.from(bytes), {
         contentType: "application/octet-stream",
         resumable: false,
         preconditionOpts: { ifGenerationMatch: 0 },

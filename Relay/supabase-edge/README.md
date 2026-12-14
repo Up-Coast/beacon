@@ -43,12 +43,12 @@ TARGETS={"com.example.harbour": "your-org/harbour", "com.example.lighthouse": "y
 5. Refuses an install that has sent its hourly count. The install is the report's `account`.
 6. Picks the repository from the report's `app`, its bundle identifier.
 7. Signs a JWT as the GitHub App and exchanges it for an installation token. The token is reused until five minutes before it expires.
-8. Files the report the way `GitHubIssueTransport` in [`Sources/BeaconGitHub/Transports.swift`](https://github.com/Up-Coast/beacon/blob/main/Sources/BeaconGitHub/Transports.swift) does: each attachment is committed to the `beacon-attachments` branch at `.beacon/attachments/<reference>/<filename>`, each filename in the body becomes a link, and then the issue is created with its labels. If GitHub refuses the attachments with a 403 or 404, the issue is filed with a note that the files stayed on the reporter's device. If a file is already there, because an earlier send of the same report committed it and then failed, the relay links the file already committed.
+8. Files the report the way `GitHubIssueTransport` in [`Sources/BeaconGitHub/Transports.swift`](https://github.com/Up-Coast/beacon/blob/main/Sources/BeaconGitHub/Transports.swift) does, except that the relay can carry files. It never commits a file to the repository. It holds each attachment, create-only, in a private bucket (`beacon-held-files`, or the bucket `HELD_BUCKET` names; the function creates it on first use) at `<reference>/<filename>`, then creates the issue with its labels and a note under it listing the held files by name and kind (picture, video, PDF, text). The pickup (`Triage/PICKUP.md`, step d) moves held files into the Beacon board's file store and deletes them here. A file over 32 MiB, or one the bucket will not take, is named in the note as kept on the reporter's device. A relay with no storage access still files the report and says so.
 9. Answers `201` with `{"issue_number": …, "html_url": …}`. The app keeps both in its saved copy of the report and shows neither.
 
 Every refusal answers with `{"error": "…"}`. The sentences are in `ANSWERS` at the top of `relay.ts`, and none of them names GitHub. `RelayTransport` shows the reporter its own sentence for the status instead, so a relay's message never reaches them.
 
-Filenames are made safe before they become a path, the same way the app's saved copy does it. The Swift code is the reference: when the attachment layout or the link rewriting changes there, change it here too.
+Filenames are made safe before they become an object name, the same way the app's saved copy does it. The Swift code is the reference: when the held-file layout or the issue note changes there, change it here too.
 
 ## Limits to know
 

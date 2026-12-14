@@ -132,6 +132,10 @@
   .thumb .size { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 6px; font: 11px var(--mono); color: #fff; background: rgba(17,24,39,.7); }
   .attach { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); cursor: pointer; font-weight: 600; font-size: 13px; justify-self: start; }
   .attach:hover { background: var(--field); }
+  .thumb .chip { display: flex; align-items: center; justify-content: center; height: 100%; padding: 6px 6px 22px; text-align: center; font: 11px var(--mono); overflow-wrap: anywhere; }
+  .files { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .files video { max-width: min(480px, 100%); max-height: 320px; border-radius: 8px; border: 1px solid var(--line); }
+  .files img { max-width: min(320px, 100%); max-height: 240px; border: 1px solid var(--line); border-radius: 8px; cursor: zoom-in; }
 
   .blocking { border: 1px solid var(--line-2); border-radius: 10px; padding: 12px 14px; background: var(--surface-2); font-size: 14px; }
   .blocking h3 { font-size: 15px; margin-bottom: 4px; }
@@ -569,9 +573,9 @@
 
       <div class="field" data-for="attachments">
         <div class="label">Anything to show us?</div>
-        <p class="hint">A picture of what you're looking at is usually worth more than another paragraph. Screenshots or photos of the screen; on a Mac you can also paste one straight in.</p>
+        <p class="hint">A picture of what you're looking at is usually worth more than another paragraph. Screenshots, photos of the screen, a screen recording or a PDF; on a Mac you can also paste a picture straight in. Each file can be up to 32 MB. A Word or Pages document needs saving as a PDF first.</p>
         <div class="thumbs" id="thumbs"></div>
-        <label class="attach" for="files">Add images<input type="file" id="files" accept="image/*" multiple hidden></label>
+        <label class="attach" for="files">Add files<input type="file" id="files" accept="image/*,video/*,application/pdf,text/*,.csv,.md,.json" multiple hidden></label>
       </div>
 
       <div class="field" data-for="reporter">
@@ -798,7 +802,7 @@
 
   // The most reports the dashboard loads, newest first.
   const REPORT_LIMIT = 1000;
-  let db = null, artifact = null, apps = [], allReports = [], reportsWatched = false, reached = null;
+  let db = null, artifact = null, assets = null, apps = [], allReports = [], reportsWatched = false, reached = null;
   // The signed-in Claude viewer's name and address, for "Who you are".
   let signedInAs = "";
   // appsLoaded: the first `apps` snapshot has arrived. canEdit: the viewer
@@ -900,11 +904,21 @@
 
   const checked = (name) => (document.querySelector(`input[name=${name}]:checked`) || {}).value;
 
-  // ---- Images. Shrunk here, on the reporter's own device, so each one
-  // fits a database document (256 KiB) with room for its metadata. ----
+  // ---- Files. Pictures, videos, PDFs and text go to the board's own file store
+  // (the `assets` capability) as they are, up to 32 MiB each; the report keeps
+  // only each file's id. Word, Pages and other documents are not accepted by
+  // the store, so they are refused here with the way round it. Where the page
+  // has no file store (an older publish), pictures fall back to shrunk copies
+  // kept in the report's own documents, as before. ----
   const IMAGE_MAX_EDGE = 1600, IMAGE_TARGET_BYTES = 180 * 1024, IMAGE_MAX_COUNT = 6;
+  const FILE_MAX_BYTES = 32 * 1024 * 1024, FILE_MAX_COUNT = 10;
+  const STORE_TYPES = /^(image\/(png|jpeg|gif|webp|svg\+xml)|video\/|application\/pdf$|text\/|application\/json$)/;
+  const TEXT_EXT = { csv: "text/csv", md: "text/markdown", json: "application/json", txt: "text/plain" };
   const attachments = [];
   const bytesOf = (dataURL) => Math.round((dataURL.length - dataURL.indexOf(",") - 1) * 3 / 4);
+  const fileKind = (type) => type.startsWith("image/") ? "picture" : type.startsWith("video/") ? "video" : type === "application/pdf" ? "PDF" : "text";
+  const sizeText = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+  const typeOf = (file) => file.type || TEXT_EXT[(file.name.split(".").pop() || "").toLowerCase()] || "";
   const shrink = async (file) => {
     const bitmap = await createImageBitmap(file);
     const scale = Math.min(1, IMAGE_MAX_EDGE / Math.max(bitmap.width, bitmap.height));
@@ -921,31 +935,70 @@
     return { filename: stem + ".jpg", contentType: "image/jpeg", dataURL, byteCount: bytesOf(dataURL),
              width: canvas.width, height: canvas.height, originalByteCount: file.size };
   };
+  // A picture the store does not take (a phone's HEIC, say) is re-drawn as a JPEG, full size.
+  const asJPEG = async (file) => {
+    const bitmap = await createImageBitmap(file);
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width; canvas.height = bitmap.height;
+    canvas.getContext("2d").drawImage(bitmap, 0, 0);
+    const blob = await new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.9));
+    if (!blob) throw new Error("couldn't read that picture");
+    const stem = (file.name || "image").replace(/\.[^.]+$/, "") || "image";
+    return new File([blob], stem + ".jpg", { type: "image/jpeg" });
+  };
   const thumbs = $("#thumbs");
   const renderThumbs = () => {
     thumbs.replaceChildren(...attachments.map((a, i) => {
-      const img = el("img", { alt: a.filename }); img.src = a.dataURL;
+      const inner = a.dataURL || (a.contentType.startsWith("image/") && a.previewURL)
+        ? (() => { const img = el("img", { alt: a.filename }); img.src = a.dataURL || a.previewURL; return img; })()
+        : el("span", { class: "chip", text: fileKind(a.contentType) + ": " + a.filename });
       const x = el("button", { type: "button", class: "x", "aria-label": "Remove " + a.filename, text: "×" });
-      x.addEventListener("click", () => { attachments.splice(i, 1); renderThumbs(); });
-      return el("div", { class: "thumb" }, img, x, el("span", { class: "size", text: Math.round(a.byteCount / 1024) + " KB" }));
+      x.addEventListener("click", () => { if (a.previewURL) URL.revokeObjectURL(a.previewURL); attachments.splice(i, 1); renderThumbs(); });
+      return el("div", { class: "thumb" }, inner, x, el("span", { class: "size", text: sizeText(a.byteCount) }));
     }));
   };
-  const addImages = async (files) => {
+  const addFiles = async (files) => {
     const field = document.querySelector('.field[data-for="attachments"]');
     field.querySelectorAll(".problem").forEach((p) => p.remove());
-    for (const file of files) {
-      if (!file.type.startsWith("image/")) continue;
-      if (attachments.length >= IMAGE_MAX_COUNT) { field.append(el("p", { class: "problem", text: `Up to ${IMAGE_MAX_COUNT} images per report. Remove one to add another.` })); break; }
-      try { attachments.push(await shrink(file)); }
-      catch (err) { field.append(el("p", { class: "problem", text: `${file.name || "That image"} couldn't be added: ${err.message}.` })); }
+    const refuse = (file, why) => field.append(el("p", { class: "problem", text: `${file.name || "That file"} couldn't be added: ${why}` }));
+    for (let file of files) {
+      const max = assets ? FILE_MAX_COUNT : IMAGE_MAX_COUNT;
+      if (attachments.length >= max) { field.append(el("p", { class: "problem", text: `Up to ${max} files per report. Remove one to add another.` })); break; }
+      let type = typeOf(file);
+      try {
+        if (!assets) {
+          if (!type.startsWith("image/")) { refuse(file, "this page can only take pictures right now."); continue; }
+          attachments.push(await shrink(file)); continue;
+        }
+        if (!STORE_TYPES.test(type)) {
+          if (type.startsWith("image/")) { file = await asJPEG(file); type = "image/jpeg"; }
+          else { refuse(file, "only pictures, videos, PDFs and text files can be kept. Save a Word or Pages document as a PDF and add that."); continue; }
+        }
+        if (file.size > FILE_MAX_BYTES) { refuse(file, `it is ${sizeText(file.size)}, and the most the board can keep is 32 MB.`); continue; }
+        attachments.push({ file, filename: file.name || "file", contentType: type, byteCount: file.size,
+          previewURL: type.startsWith("image/") ? URL.createObjectURL(file) : "" });
+      } catch (err) { refuse(file, (err && err.message || err) + "."); }
     }
     renderThumbs();
   };
-  $("#files").addEventListener("change", (e) => { addImages([...e.target.files]); e.target.value = ""; });
+  // Files go to the store at send. Returns the ids to keep on the report, and
+  // the files it could not store, with the reason.
+  const storeAttachments = async () => {
+    const stored = [], notStored = [];
+    for (const a of attachments) {
+      if (!a.file) continue;
+      try {
+        const up = await assets.upload(a.file);
+        stored.push({ assetId: up.id, filename: a.filename, contentType: up.contentType || a.contentType, sizeBytes: up.sizeBytes || a.byteCount, kind: fileKind(a.contentType) });
+      } catch (err) { notStored.push({ filename: a.filename, reason: String(err && err.message || err) }); }
+    }
+    return { stored, notStored };
+  };
+  $("#files").addEventListener("change", (e) => { addFiles([...e.target.files]); e.target.value = ""; });
   document.addEventListener("paste", (e) => {
     if (view !== "form") return;
     const files = [...(e.clipboardData && e.clipboardData.items || [])].filter((i) => i.kind === "file").map((i) => i.getAsFile()).filter(Boolean);
-    if (files.length) { e.preventDefault(); addImages(files); }
+    if (files.length) { e.preventDefault(); addFiles(files); }
   });
 
   // ---- The gate. Messages verbatim from Completeness.swift. ----
@@ -1042,12 +1095,22 @@
     submitButton.disabled = true; submitButton.textContent = "Sending…";
     const report = buildReport();
     try {
+      // Files go to the board's file store first; the report keeps their ids.
+      // One that cannot be stored is named on the report with the reason, so the
+      // pickup says so in the issue and nobody thinks it arrived.
+      if (assets) {
+        const { stored, notStored } = await storeAttachments();
+        report.attachments = stored; report.attachmentCount = stored.length;
+        if (notStored.length) report.attachmentsNotStored = notStored;
+      }
       await db.doc("reports/" + report.reference).set(report);
-      // One document per image: each must fit 256 KiB on its own, and the
-      // report stays small enough to list without pulling every picture.
-      const images = db.doc("reports/" + report.reference).collection("attachments");
-      for (const [i, a] of attachments.entries()) {
-        await images.doc(String(i + 1)).set({ ...a, reference: report.reference, order: i + 1 });
+      // Without a file store (an older publish of this page), pictures are kept
+      // as one small document each, so the report stays small enough to list.
+      if (!assets) {
+        const images = db.doc("reports/" + report.reference).collection("attachments");
+        for (const [i, a] of attachments.entries()) {
+          await images.doc(String(i + 1)).set({ ...a, reference: report.reference, order: i + 1 });
+        }
       }
     } catch (err) {
       submitButton.disabled = false; submitButton.textContent = "Send";
@@ -1068,6 +1131,7 @@
     try { sessionStorage.setItem("beacon.receipt", JSON.stringify({ reference: report.reference, rang })); } catch {}
     showReceipt(report.reference);
     form.reset(); resetSteps(); clearProblems(); setKind(kind);
+    attachments.forEach((a) => { if (a.previewURL) URL.revokeObjectURL(a.previewURL); });
     attachments.length = 0; renderThumbs();
     $("#reporter").value = q.get("reporter") || signedInAs;
     submitButton.disabled = false; submitButton.textContent = "Send";
@@ -1182,10 +1246,22 @@
     const listed = (typeof boardApps === "function" ? boardApps() : []).find((a) => r.app && a.id === r.app.id);
     return `${appPrefix(listed || r.app)}-${r.issueNumber}`;
   };
+  // Files the board holds for a report: the store's ids when there are any,
+  // else the older count of pictures kept as documents.
+  const attachedCount = (r) => Array.isArray(r.attachments) ? r.attachments.length : (r.attachmentCount || 0);
+  const blobURL = (id) => "/_blob/" + encodeURIComponent(id);
+  // One stored file as the board shows it: a picture inline (click for full size),
+  // a video with controls, anything else as a link.
+  const renderFile = (f) => {
+    const type = String(f.contentType || ""), name = String(f.filename || "file"), src = blobURL(f.assetId);
+    if (type.startsWith("image/")) { const img = openable(el("img", { alt: name })); img.src = src; return img; }
+    if (type.startsWith("video/")) { const v = el("video", { controls: "", preload: "metadata", "aria-label": name }); v.src = src; return v; }
+    return el("a", { href: src, target: "_blank", rel: "noopener", text: name + (f.sizeBytes ? " (" + sizeText(f.sizeBytes) + ")" : "") });
+  };
   const metaLine = (r) => [ticketId(r), KIND[r.kind] || r.kind,
     `${(r.app && r.app.name) || ""} ${(r.context && r.context.version) || ""}`.trim(),
     r.reporter, fmtWhen(r.filedAt),
-    r.attachmentCount ? `${r.attachmentCount} image${r.attachmentCount === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
+    attachedCount(r) ? `${attachedCount(r)} file${attachedCount(r) === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
 
   const renderDetail = (r, showDecision = true, triage = false) => {
     const c = r.context || {}, b = r.body || {}, a = r.app || {};
@@ -1272,7 +1348,11 @@
       const link = el("a", { href: r.issueURL, target: "_blank", rel: "noopener", text: `Issue #${r.issueNumber || ""}`.trim() });
       detail.append(el("p", { style: "margin:0" }, link));
     }
-    if (r.attachmentCount) detail.append(el("div", { class: "pictures", "data-ref": r.reference }, el("span", { class: "loading", text: "Loading images…" })));
+    if (Array.isArray(r.attachments) && r.attachments.length) detail.append(el("div", { class: "files" }, ...r.attachments.map(renderFile)));
+    else if (r.attachmentCount) detail.append(el("div", { class: "pictures", "data-ref": r.reference }, el("span", { class: "loading", text: "Loading images…" })));
+    if (Array.isArray(r.attachmentsNotStored) && r.attachmentsNotStored.length) {
+      detail.append(el("p", { class: "problem", text: "Not stored: " + r.attachmentsNotStored.map((n) => `${n.filename} (${n.reason})`).join("; ") }));
+    }
     return detail;
   };
   // ---- Writes the owner makes to a report. One shape each, used by the
@@ -2153,6 +2233,9 @@
       if (typeof claude === "undefined" || !claude || typeof claude.use !== "function") throw new Error("no Claude runtime");
       const [d, a, u] = await Promise.all([claude.use("db"), claude.use("artifact"), claude.use("user").catch(() => null)]);
       db = d; artifact = a;
+      // The board's file store. Without it (the page not yet declaring it) the page
+      // keeps taking pictures only, as small copies in the report's own documents.
+      try { assets = await claude.use("assets"); } catch (err) { console.warn("assets", err && err.message); }
       // Without the user capability the page can't tell, and the store's
       // own rules decide, as they do for Approve and Decline.
       if (u) canEdit = Boolean(await u.canEdit());

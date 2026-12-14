@@ -9,7 +9,7 @@ import { defineSecret } from "firebase-functions/params";
 import { ANSWERS as RELAY_ANSWERS } from "../../supabase-edge/supabase/functions/beacon-relay/relay.ts";
 import { ANSWERS as PRIVATE_ANSWERS } from "../../supabase-edge/supabase/functions/beacon-private/private.ts";
 import { privateHandler, relayHandler, settingsFrom } from "./host.ts";
-import { storeInCloudStorage } from "./store.ts";
+import { HELD_PREFIX, storeInCloudStorage } from "./store.ts";
 import { serve } from "./web.ts";
 
 /** Chosen once per project; the bucket and the database must be in the same one. */
@@ -25,7 +25,12 @@ const shared: HttpsOptions = {
 
 export const beaconRelay = onRequest(
   { ...shared, maxInstances: 3 },
-  serve(() => relayHandler(secrets.value()), { error: RELAY_ANSWERS.unauthorized }),
+  serve(() => {
+    const secret = secrets.value();
+    // Attached files wait in the project's bucket under held-files/ until the pickup moves them to the board.
+    const hold = storeInCloudStorage(getStorage().bucket(settingsFrom(secret)("PRIVATE_BUCKET")), HELD_PREFIX);
+    return relayHandler(secret, fetch, hold);
+  }, { error: RELAY_ANSWERS.unauthorized }),
 );
 
 /** The bucket is the project's default unless PRIVATE_BUCKET names another. */

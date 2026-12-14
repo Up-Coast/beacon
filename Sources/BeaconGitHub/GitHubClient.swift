@@ -100,39 +100,4 @@ public struct GitHubClient: Sendable {
     public func currentProfile() async throws -> GitHubProfile {
         GitHubProfile(json: try await send("GET", "user"))
     }
-
-    /// Put one file into the repository. Attachments go through here
-    /// because GitHub's issue API cannot take a file: the browser uploader
-    /// is a separate, unpublished endpoint, and building on an unpublished
-    /// endpoint is how an integration breaks silently six months later.
-    ///
-    /// Files land on their own branch so a report can never touch the code
-    /// branches, and the issue links to them.
-    @discardableResult
-    public func putFile(path: String, data: Data, message: String,
-                        branch: String) async throws -> URL? {
-        let response = try await send("PUT", "\(repoPath)/contents/\(path)", body: [
-            "message": message,
-            "content": data.base64EncodedString(),
-            "branch": branch,
-        ])
-        let content = response["content"] as? [String: Any]
-        return (content?["html_url"] as? String).flatMap(URL.init(string:))
-    }
-
-    /// Make sure the attachments branch exists, creating it from the
-    /// default branch's head the first time.
-    public func ensureBranch(_ name: String) async throws {
-        if (try? await send("GET", "\(repoPath)/git/ref/heads/\(name)")) != nil { return }
-        let repo = try await send("GET", repoPath)
-        let base = repo["default_branch"] as? String ?? "main"
-        let head = try await send("GET", "\(repoPath)/git/ref/heads/\(base)")
-        guard let object = head["object"] as? [String: Any],
-              let sha = object["sha"] as? String else {
-            throw TransportError.rejected(status: 200, detail: "Couldn't read the repository's default branch.")
-        }
-        _ = try await send("POST", "\(repoPath)/git/refs", body: [
-            "ref": "refs/heads/\(name)", "sha": sha,
-        ])
-    }
 }

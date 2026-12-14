@@ -29,8 +29,6 @@ export const pretendGitHub: typeof fetch = async (input) => {
   const url = String(input);
   const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
   if (url.endsWith("/access_tokens")) return json(201, { token: "t", expires_at: "2999-01-01T00:00:00Z" });
-  if (url.includes("/git/ref/heads/beacon-attachments")) return json(200, { object: { sha: "abc" } });
-  if (url.includes("/contents/")) return json(201, { content: { html_url: "https://example.com/file" } });
   if (url.endsWith("/issues")) return json(201, { number: 42, html_url: "https://example.com/issues/42" });
   return json(404, { message: "Not Found" });
 };

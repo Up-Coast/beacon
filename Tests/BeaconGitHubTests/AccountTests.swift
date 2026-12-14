@@ -99,22 +99,16 @@ struct SignedInTransportTests {
     }
 }
 
-@Suite("An account that may read but not write")
-struct AttachmentRefusalTests {
+@Suite("Direct to GitHub carries no files")
+struct AttachmentKeptTests {
 
-    /// GitHub lets anyone who can read a repository open an issue, but
-    /// only someone who can write to it commit a file. Those two refusals
-    /// mean "file the words anyway"; a dead network does not.
-    @Test func onlyPermissionRefusalsLetTheIssueGoWithoutItsFiles() {
-        #expect(GitHubIssueTransport.isWriteRefusal(.rejected(status: 403, detail: "no")))
-        #expect(GitHubIssueTransport.isWriteRefusal(.rejected(status: 404, detail: "no")))
-        #expect(!GitHubIssueTransport.isWriteRefusal(.rejected(status: 422, detail: "no")))
-        #expect(!GitHubIssueTransport.isWriteRefusal(.network("down")))
-    }
-
+    /// GitHub's API cannot attach a file and Beacon never commits one to a
+    /// branch, so the issue says the files stayed on the reporter's device.
     @Test func theIssueSaysTheFilesDidNotComeWithIt() {
-        let note = GitHubIssueTransport.attachmentsRefusedNote
-        #expect(note.contains("can't add files to this repository"))
+        let note = GitHubIssueTransport.attachmentsKeptNote
+        #expect(note.contains("cannot carry files"))
+        #expect(note.contains("kept on the reporter's device"))
+        #expect(!note.contains("branch"))
     }
 }
 

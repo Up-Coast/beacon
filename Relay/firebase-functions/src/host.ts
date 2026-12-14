@@ -2,7 +2,7 @@
 // tests can build them with a pretend GitHub and a bucket on the emulator.
 
 import {
-  dependencies as relayDependencies, handle as handleReport, loadConfig as loadRelayConfig,
+  dependencies as relayDependencies, handle as handleReport, type Hold, loadConfig as loadRelayConfig,
 } from "../../supabase-edge/supabase/functions/beacon-relay/relay.ts";
 import {
   dependencies as privateDependencies, handle as handlePrivate, loadConfig as loadPrivateConfig,
@@ -20,8 +20,8 @@ export function settingsFrom(secret: string): (name: string) => string | undefin
   };
 }
 
-export function relayHandler(secret: string, fetchFn: typeof fetch = fetch): Handler {
-  const deps = { ...relayDependencies(loadRelayConfig(settingsFrom(secret)), fetchFn), clientAddressOf };
+export function relayHandler(secret: string, fetchFn: typeof fetch = fetch, hold?: Hold): Handler {
+  const deps = { ...relayDependencies(loadRelayConfig(settingsFrom(secret)), fetchFn), clientAddressOf, hold };
   return (request) => handleReport(request, deps);
 }
 

@@ -292,7 +292,7 @@ Order of work, as the prompt states it:
 
 1. Query reports with status `new`. For each, oldest first, read its images and its app.
 2. Compare it with earlier reports for the same app that carry a finding. On a match, set `duplicateOf`, copy the status, finding and note, and comment on the existing issue.
-3. Otherwise search the repository's `beacon` issues. On a match, comment and reopen if closed. With no match, create the issue. Commit images to the `beacon-attachments` branch under `.beacon/attachments/<reference>/` and link them.
+3. Otherwise search the repository's `beacon` issues. On a match, comment and reopen if closed. With no match, create the issue.  Attachments go into the board's file store (`upload_asset`), never onto a branch, and the issue says which files are on the board report.
 4. Write `status: "filed"`, `issueNumber`, `issueURL` and `issueFiledAt` back to the report.
 5. Triage the open `beacon` issues by the triage skill (gates 1 to 4), `impact:blocked` first, and queue passing bugs in To do. Write every outcome back to the page report: status, finding, triageNote, triagedAt, column. Building is the worker's.
 6. For apps with `tracker: "board"`, skip GitHub and work each new report from its record.
@@ -323,8 +323,8 @@ On iOS, while recording, the sheet shrinks to `BeaconSheet.recordingDetent` (112
 
 | Transport | Needs | Does |
 |---|---|---|
-| `GitHubIssueTransport(client:attachmentBranch:)` | A GitHub token for the repository; the device flow asks for the `repo` scope | Ensures the branch (default `beacon-attachments`), puts each attachment at `.beacon/attachments/<reference>/<filename>`, turns the filenames into links, creates the issue. A `403` or `404` on the attachments alone means the account may read but not write: the issue is filed anyway, with a note that the files stayed on the device |
-| `SignedInGitHubIssueTransport(owner:repository:account:attachmentBranch:)` | A `GitHubAccount` somebody has signed in to | Reads the token from the keychain at submit time, then does what `GitHubIssueTransport` does. A `401` signs the account out, so the next report offers sign-in rather than failing again |
+| `GitHubIssueTransport(client:)` | A GitHub token for the repository; the device flow asks for the `repo` scope | Creates the issue. It carries no files: GitHub's API cannot attach one, and a phone sending straight to GitHub has no way into the board's file store, so the issue lists the files and says they were kept on the device. Apps whose reporters attach files use the relay |
+| `SignedInGitHubIssueTransport(owner:repository:account:)` | A `GitHubAccount` somebody has signed in to | Reads the token from the keychain at submit time, then does what `GitHubIssueTransport` does. A `401` signs the account out, so the next report offers sign-in rather than failing again |
 | `RelayTransport(endpoint:appToken:destinationName:maximumEncodedBytes:)` | A relay you run, such as `Relay/supabase-edge` | Checks the base64 size of the attachments against `maximumEncodedBytes` (30 MiB), then `POST`s JSON `{title, body, labels, reference, account, anonymous, app, contact?, attachments: [{filename, base64}]}` with `Authorization: Bearer <appToken>` when set. `app` is the bundle identifier. Reads `issue_number` and `html_url` into the receipt without showing them. On failure it shows `ReporterWords.refusal(status:)` or `notReachable`, never the relay's `error` or the system's message. Its destination is `.team` |
 | `LocalBundleTransport(folderProvider:handoverInstruction:)` | Nothing | Returns the folder from `folderProvider` with `isFiled: false` |
 | `FallbackTransport(primary:fallback:onFallback:)` | Two transports | Tries `primary`. On an error, calls `onFallback`, submits to `fallback` and prefixes the receipt summary with why |
@@ -518,7 +518,7 @@ xcodebuild build -scheme Beacon -destination 'generic/platform=iOS Simulator'
 
 **A report is saved to disk before it is sent.** The network is the one part nobody controls, so a failed send never loses a report.
 
-**Attachments go to their own branch through the contents API.** The issue API cannot take a file, and the browser uploader is not a published endpoint. A separate branch means a report never touches a branch anyone builds from.
+**Attachments go to the board's file store, never to a branch.** The issue API cannot take a file and the browser uploader is not a published endpoint, so no GitHub route carries files. The Beacon page stores files itself (the `assets` capability: 32 MiB each, pictures, video, PDF, text; the report keeps `attachments` ids). A relay holds the files it receives in its own private bucket until the pickup moves them to the store with `upload_asset`; the direct GitHub transports send the words only.
 
 **The reproduction workflow fails until it is wired.** A half-configured workflow that passes would report a green run that proved nothing.
 
