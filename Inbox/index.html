@@ -275,6 +275,7 @@
   .zone.expanded { gap: 10px; }
   .zonelist { text-transform: none; letter-spacing: 0; font-weight: 400; }
   .triagecard { scroll-margin-top: 12px; }
+  .list details[data-ref] { scroll-margin-top: 12px; }
   .triagecard.isopen { border-color: var(--accent); box-shadow: var(--shadow); }
   .triagecard .detail { padding: 0; }
   .triagecard { padding: 14px; gap: 10px; }
@@ -1643,7 +1644,20 @@
       const b = el("button", { type: "button", class: "ordbtn", title: top ? "Send to top" : "Send to bottom", "aria-label": (top ? "Send to top: " : "Send to bottom: ") + (r.title || r.reference) });
       b.innerHTML = top ? SEND_UP : SEND_DOWN;
       b.addEventListener("pointerdown", (e) => e.stopPropagation());
-      b.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); sendToEnd(listOf(node), r, top); });
+      b.addEventListener("click", async (e) => {
+        e.preventDefault(); e.stopPropagation();
+        // The card leaves this spot, so the page would stay at the same pixels
+        // and show something else. Keep the owner's place in the queue instead:
+        // after the move, bring the top of the card that was next to this one
+        // (the one below, or above when this was last) into view.
+        const sib = (n) => (n && n.dataset && n.dataset.ref ? n.dataset.ref : "");
+        const before = sib(node.previousElementSibling), after = sib(node.nextElementSibling);
+        const keep = (top ? !before : !after) ? "" : (after || before);
+        await sendToEnd(listOf(node), r, top);
+        if (!keep) return;
+        const next = document.querySelector(`[data-ref="${CSS.escape(keep)}"]`);
+        if (next) next.scrollIntoView({ block: "start" });
+      });
       return b;
     };
     return [make(true), make(false)];
