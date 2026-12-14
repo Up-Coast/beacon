@@ -575,7 +575,7 @@
         <div class="label">Anything to show us?</div>
         <p class="hint">A picture of what you're looking at is usually worth more than another paragraph. Screenshots, photos of the screen, a screen recording or a PDF; on a Mac you can also paste a picture straight in. Each file can be up to 32 MB. A Word or Pages document needs saving as a PDF first.</p>
         <div class="thumbs" id="thumbs"></div>
-        <label class="attach" for="files">Add files<input type="file" id="files" accept="image/*,video/*,application/pdf,text/*,.csv,.md,.json" multiple hidden></label>
+        <label class="attach" for="files">Add files<input type="file" id="files" accept="image/*,video/*,application/pdf,text/*,.csv,.md,.json,.docx,.pptx,.xlsx" multiple hidden></label>
       </div>
 
       <div class="field" data-for="reporter">
@@ -906,17 +906,22 @@
 
   // ---- Files. Pictures, videos, PDFs and text go to the board's own file store
   // (the `assets` capability) as they are, up to 32 MiB each; the report keeps
-  // only each file's id. Word, Pages and other documents are not accepted by
-  // the store, so they are refused here with the way round it. Where the page
+  // only each file's id. Word, PowerPoint and Excel files (.docx, .pptx, .xlsx) are
+  // stored as they are; Pages and older documents are refused here with the way
+  // round it, since a browser cannot convert them (the pickup converts relay files). Where the page
   // has no file store (an older publish), pictures fall back to shrunk copies
   // kept in the report's own documents, as before. ----
   const IMAGE_MAX_EDGE = 1600, IMAGE_TARGET_BYTES = 180 * 1024, IMAGE_MAX_COUNT = 6;
   const FILE_MAX_BYTES = 32 * 1024 * 1024, FILE_MAX_COUNT = 10;
+  const OFFICE = /^application\/vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|presentationml\.presentation|spreadsheetml\.sheet)$/;
   const STORE_TYPES = /^(image\/(png|jpeg|gif|webp|svg\+xml)|video\/|application\/pdf$|text\/|application\/json$)/;
-  const TEXT_EXT = { csv: "text/csv", md: "text/markdown", json: "application/json", txt: "text/plain" };
+  const TEXT_EXT = { csv: "text/csv", md: "text/markdown", json: "application/json", txt: "text/plain",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" };
   const attachments = [];
   const bytesOf = (dataURL) => Math.round((dataURL.length - dataURL.indexOf(",") - 1) * 3 / 4);
-  const fileKind = (type) => type.startsWith("image/") ? "picture" : type.startsWith("video/") ? "video" : type === "application/pdf" ? "PDF" : "text";
+  const fileKind = (type) => type.startsWith("image/") ? "picture" : type.startsWith("video/") ? "video" : type === "application/pdf" ? "PDF" : OFFICE.test(type) ? "document" : "text";
   const sizeText = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
   const typeOf = (file) => file.type || TEXT_EXT[(file.name.split(".").pop() || "").toLowerCase()] || "";
   const shrink = async (file) => {
@@ -970,9 +975,9 @@
           if (!type.startsWith("image/")) { refuse(file, "this page can only take pictures right now."); continue; }
           attachments.push(await shrink(file)); continue;
         }
-        if (!STORE_TYPES.test(type)) {
+        if (!STORE_TYPES.test(type) && !OFFICE.test(type)) {
           if (type.startsWith("image/")) { file = await asJPEG(file); type = "image/jpeg"; }
-          else { refuse(file, "only pictures, videos, PDFs and text files can be kept. Save a Word or Pages document as a PDF and add that."); continue; }
+          else { refuse(file, "only pictures, videos, PDFs, Word, PowerPoint, Excel and text files can be kept. Save a Pages or other document as a PDF and add that."); continue; }
         }
         if (file.size > FILE_MAX_BYTES) { refuse(file, `it is ${sizeText(file.size)}, and the most the board can keep is 32 MB.`); continue; }
         attachments.push({ file, filename: file.name || "file", contentType: type, byteCount: file.size,
