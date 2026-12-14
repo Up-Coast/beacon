@@ -1498,7 +1498,7 @@
     });
     buttons.push(save);
     // Approving and cancelling are statuses: the Status menu does both.
-    return el("div", { class: "editor" }, el("h3", { text: "Your changes" }),
+    return el("div", { class: "editor" }, el("h3", { text: "Your changes" }), el("p", { class: "meta", style: "margin:0 0 6px;font-weight:600", text: `${ticketId(r)} · ${r.title || r.reference}` }),
       el("div", { class: "grid2" }, el("label", { class: "opt" }, el("span", { text: "Status" }), status)),
       el("div", { class: "flagrow" }, ...boxes.map((b) => b.node)), note, ...(ownerImages ? [thumbsEl, attachBtn] : []),
       el("div", { class: "choices" }, save), msg);
@@ -1811,15 +1811,22 @@
   // status on the right as a drop zone that shows only its count. ----
   // One ticket is open at a time, and Your changes belongs to it. Opening
   // another closes this one; the top ticket is open when the page loads.
-  let triageOpen = "", triageEditorKey = "";
+  // null: nothing chosen yet (the first opens); "": the owner closed it.
+  let triageOpen = null, triageEditorKey = "";
   const triageCard = safely((r) => {
     const moves = canMove() ? movesFor(r) : [];
     const open = r.reference === triageOpen;
     const title = el("button", { type: "button", class: "open", text: r.title || r.reference, "aria-expanded": String(open) });
-    title.addEventListener("click", () => { if (suppressClick) { suppressClick = false; return; } triageOpen = r.reference; renderBoard();
+    title.addEventListener("click", () => { if (suppressClick) { suppressClick = false; return; } 
+      // The ticket's name opens it, and closes it again when it is the open one.
+      if (triageOpen === r.reference) { triageOpen = ""; renderBoard(); return; }
+      triageOpen = r.reference; renderBoard();
       // Bring it to the top of the page, where the sticky side panel sits beside it.
       const shown = document.querySelector(`#triageMain [data-ref="${CSS.escape(r.reference)}"]`);
       if (shown) shown.scrollIntoView({ block: "start", behavior: "smooth" });
+      // The side panel keeps the zones above Your changes; show the changes for this ticket.
+      const side = document.querySelector(".triageside"), ed = $("#triageEditor");
+      if (side && ed && ed.firstChild) side.scrollTop = Math.max(0, ed.offsetTop - 8);
     });
     const c = el("article", { class: "card triagecard" + (open ? " isopen" : "") + (waitsOnYou(r) ? " decide" : ""), "data-ref": r.reference },
       el("div", { class: "titleline" }, impactIcon(r.impact), title, el("span", { class: "pills" }, pill(r), ...chips(r))),
@@ -1849,7 +1856,7 @@
   const zonesOpen = new Set();
   const renderTriage = (shown) => {
     const list = shown.filter((r) => columnOf(r) === "todo");
-    if (!list.some((r) => r.reference === triageOpen)) triageOpen = list.length ? list[0].reference : "";
+    if (triageOpen === null || (triageOpen && !list.some((r) => r.reference === triageOpen))) triageOpen = list.length ? list[0].reference : "";
     lists.set("triage:todo", list);
     $("#triageMain").dataset.list = "triage:todo";
     $("#triageMain").replaceChildren(
