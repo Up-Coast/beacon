@@ -28,7 +28,7 @@ public struct BeaconSheet: View {
     #endif
 
     /// - Parameter isBuilderBuild: true when this is the builder's own
-    ///   development build, so the report is marked `from-builder` and the
+    ///   development build, so the report is marked `todo` and the
     ///   sheet offers "Hold this, don't build yet".
     public init(configuration: BeaconConfiguration, gitHubAccount: GitHubAccount? = nil,
                 isBuilderBuild: Bool = false, onClose: (() -> Void)? = nil) {

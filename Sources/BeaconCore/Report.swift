@@ -107,7 +107,7 @@ public struct BugBody: Codable, Sendable, Equatable {
     public var whatHappened: String
     /// What they expected instead. This one does double duty: it is also
     /// how the system finds out where the product is explaining itself
-    /// badly (see the expectation-mismatch rule in the triage policy).
+    /// badly (see the Confusing to users flag in the triage policy).
     public var expected: String
     /// The steps, in order, that get you there. Blank rows are dropped.
     public var steps: [String]

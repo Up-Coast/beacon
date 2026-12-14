@@ -11,25 +11,25 @@ struct BuilderReportTests {
                                             fromBuilder: mark), index: nil).labels
     }
 
-    /// Criterion: a builder's report carries `from-builder` and says to build it now.
-    @Test func aBuildersReportIsMarkedFromTheBuilder() {
-        #expect(labels(.buildNow).contains("from-builder"))
-        #expect(!labels(.buildNow).contains("hold"))
+    /// Criterion: a builder's report is filed straight into To do (`todo`) and says to build it now.
+    @Test func aBuildersReportIsFiledIntoToDo() {
+        #expect(labels(.buildNow).contains("todo"))
+        #expect(!labels(.buildNow).contains("flag:waiting-for-human"))
         let body = IssueRenderer.render(FeedbackReport(reporter: Reporter(accountID: "b"), body: .bug(bug),
                                                        fromBuilder: .buildNow), index: nil).body
         #expect(body.contains("approved work, build it now"))
     }
 
-    /// Criterion: "Hold this, don't build yet" adds the `hold` label.
-    @Test func holdAddsTheHoldLabel() {
-        #expect(labels(.hold).contains("from-builder"))
-        #expect(labels(.hold).contains("hold"))
+    /// Criterion: "Hold this, don't build yet" adds the waiting-for-human flag, not `todo`.
+    @Test func holdAddsTheWaitingFlag() {
+        #expect(!labels(.hold).contains("todo"))
+        #expect(labels(.hold).contains("flag:waiting-for-human"))
     }
 
     /// Criterion: neither label appears on a TestFlight or App Store report.
     @Test func aTestersReportCarriesNeither() {
-        #expect(!labels(nil).contains("from-builder"))
-        #expect(!labels(nil).contains("hold"))
+        #expect(!labels(nil).contains("todo"))
+        #expect(!labels(nil).contains("flag:waiting-for-human"))
     }
 
     /// The setting's default is on.

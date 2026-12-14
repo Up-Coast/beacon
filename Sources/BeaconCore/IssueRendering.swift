@@ -32,19 +32,17 @@ public enum IssueRenderer {
         public static let beacon = "beacon"
         public static func kind(_ kind: FeedbackKind) -> String { "type:" + kind.rawValue }
         public static func impact(_ impact: Impact) -> String { "impact:" + impact.rawValue }
-        public static func severity(_ severity: Severity) -> String { "severity:" + severity.rawValue }
         public static func area(_ id: String) -> String { "area:" + id }
         /// Filed by the app's builder from a development build: approved
-        /// work, built without waiting on the builder's decision.
-        public static let fromBuilder = "from-builder"
-        /// The builder chose "Hold this, don't build yet".
-        public static let hold = "hold"
+        /// work, filed straight into To do.
+        public static let todo = "todo"
+        /// The builder chose "Hold this, don't build yet": it waits for them.
+        public static let waitingForHuman = "flag:waiting-for-human"
 
         /// Set by triage, not by the app — listed here so the vocabulary
         /// is one list.
         public static let needsInfo = "needs-info"
         public static let cannotReproduce = "cannot-reproduce"
-        public static let expectationMismatch = "expectation-mismatch"
         public static let workingAsIntended = "working-as-intended"
         public static let autoFixed = "auto-fixed"
         public static let needsHuman = "needs-human"
@@ -109,13 +107,11 @@ public enum IssueRenderer {
             labels.append(Labels.area(area))
         }
         switch report.fromBuilder {
-        case .buildNow?: labels.append(Labels.fromBuilder)
-        case .hold?: labels += [Labels.fromBuilder, Labels.hold]
+        case .buildNow?: labels.append(Labels.todo)
+        case .hold?: labels.append(Labels.waitingForHuman)
         case nil: break
         }
-        // Severity is deliberately NOT set here. It is an engineering
-        // judgement about the product, and the reporter has already given
-        // the thing only they can give — how much it costs them.
+        // Only the labels in Scripts/labels.json exist; severity is not one.
         return labels
     }
 

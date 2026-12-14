@@ -141,7 +141,7 @@ public struct BeaconConfiguration: Sendable {
     public var opensReportOnShake: Bool
 
     /// Whether a report the builder files from a development build is marked
-    /// `from-builder`, which triage builds at once without waiting on the
+    /// `todo`, which triage builds at once without waiting on the
     /// builder. On by default. Off, a builder's report is triaged like any
     /// tester's, and the sheet does not offer "Hold this, don't build yet".
     public var buildsBuilderReportsImmediately: Bool

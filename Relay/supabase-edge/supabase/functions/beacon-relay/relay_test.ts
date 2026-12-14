@@ -109,8 +109,9 @@ Deno.test("only Beacon's own labels are passed on", () => {
   equal(checked.payload.labels, ["beacon"]);
 });
 
-Deno.test("a builder's report keeps from-builder and hold", () => {
-  equal(allowedLabels(["beacon", "type:bug", "from-builder", "hold"]), ["beacon", "type:bug", "from-builder", "hold"]);
+Deno.test("a builder's report keeps todo or the waiting flag, and the removed labels are dropped", () => {
+  equal(allowedLabels(["beacon", "type:bug", "todo", "flag:waiting-for-human"]), ["beacon", "type:bug", "todo", "flag:waiting-for-human"]);
+  equal(allowedLabels(["from-builder", "hold", "severity:high", "wontfix", "test", "red-main"]), []);
 });
 
 Deno.test("the feedback-document label is passed on, with a document attached", () => {

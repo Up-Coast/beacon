@@ -96,7 +96,7 @@ public final class FeedbackSession {
     let startedAt = Date()
 
     /// The builder's own development build: the report is marked
-    /// `from-builder`, and the sheet offers to hold it.
+    /// `todo`, and the sheet offers to hold it.
     public let isBuilderBuild: Bool
     /// "Hold this, don't build yet". Offered only on the builder's build.
     public var holdsForBuilder = false

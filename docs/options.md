@@ -72,7 +72,7 @@ Pass it to `Beacon.configure(_:gitHubAccount:audience:)` once at launch, before 
 | `reportArchiveDirectory` | `URL?` | see below | Where each report is saved on the device before it is sent. |
 | `showsFloatingButton` | `Bool` | `true` on macOS, `false` on iOS | Whether Beacon shows a round report button that floats above the app's windows. On iOS a shake opens the sheet instead; set it to `true` to show the button as well. On macOS set it to `false` when testers should report only from your own button or settings. |
 | `opensReportOnShake` | `Bool` | `true` on iOS | Whether shaking the phone opens the report sheet. Ignored on macOS, which has nothing to shake. |
-| `buildsBuilderReportsImmediately` | `Bool` | `true` | Whether a report from your own development build is marked `from-builder` and built straight away. See [Reports from the builder](#reports-from-the-builder). |
+| `buildsBuilderReportsImmediately` | `Bool` | `true` | Whether a report from your own development build is filed straight into To do (`todo`) and built straight away. See [Reports from the builder](#reports-from-the-builder). |
 | `developerMenu` | `DeveloperMenuConfiguration` | empty, `.automatic` | What the Developer menu holds and which builds offer it. See [The Developer menu](#the-developer-menu). |
 | `privateDelivery` | `PrivateDelivery?` | `nil` | Sends sealed details privately, away from GitHub, when the app calls `Beacon.sendPrivately`. Off unless set. See [`PrivateDelivery`](#privatedelivery). |
 | `floatingButtonBottomOffset` | `Double` | `0` | How many points higher than its usual spot the floating button sits, so it clears a bar along the bottom of the app's window or screen. A negative value counts as `0`. |
@@ -350,19 +350,19 @@ A report filed from your own development build is marked as yours.
 
 A development build is one run from Xcode or installed straight onto a device from the Mac. TestFlight and App Store builds never are. On iOS, Beacon tells them apart by the provisioning profile that only Mac-installed builds carry, so a Release build put on a phone with `devicectl` counts too.
 
-Such a report carries the label `from-builder`.
+Such a report carries the label `todo`.
 
-A `from-builder` report is approved work. Triage files it and it is built straight away. It never waits for your decision.
+A report filed into `todo` from your own build is approved work. Triage files it and it is built straight away. It never waits for your decision.
 
 On a development build only, the sheet also shows the checkbox "Hold this, don't build yet".
 
-Checked, the report carries `hold` as well. Triage files it and it waits for you.
+Checked, the report carries `flag:waiting-for-human` instead of `todo`. Triage files it and it waits for you.
 
 This is on by default. The setting is `buildsBuilderReportsImmediately` on `BeaconConfiguration`.
 
-Set it to `false` and no report gets `from-builder` or `hold`. The sheet does not show the hold checkbox. Your reports are then triaged like any tester's.
+Set it to `false` and no report gets `todo` or `flag:waiting-for-human` from the sheet. The sheet does not show the hold checkbox. Your reports are then triaged like any tester's.
 
-Create the two labels with `Scripts/beacon-labels.sh`. The relay passes both on.
+The labels come from `Scripts/labels.json`. The relay passes both on.
 
 ## The Developer menu
 
