@@ -12,7 +12,7 @@ You end up with:
 | Your app list | One entry per app, added in the page's **Apps** view. |
 | The Beacon button | In each app. It opens the page with the app's details filled in. |
 | The pickup | A daily scheduled task that reads new reports, triages them and decides what goes into To do. |
-| The worker | An hourly scheduled task that builds what is in To do, or flags it **Blocked** and says why. |
+| The worker | A scheduled task, twice a day, that builds what is in To do, or flags it **Blocked** and says why. |
 
 ## 1. Get Beacon
 
@@ -58,7 +58,7 @@ The pickup needs `gh` signed in to your GitHub account and `python3`. Each run c
 
 1. Copy the prompt from [the worker prompt](../Triage/WORKER.md).
 2. Fill in the values at its top. They are the same as the pickup's.
-3. In the Claude desktop app, ask Claude to create a scheduled task with the prompt, running hourly, with the permission mode set to Auto.
+3. In the Claude desktop app, ask Claude to create a scheduled task with the prompt, running twice a day (2 am and 2 pm), with the permission mode set to Auto.
 
 When the worker cannot finish a report, it comments on the issue, flags the report **Blocked** and writes why on the dashboard. It sends a message only when it is stuck itself: a permission refusal, an expired token, or the same problem on 5 runs in a row. Answer in your note, then untick **Blocked** to send it back. [The worker prompt](../Triage/WORKER.md) lists the reasons it stops.
 

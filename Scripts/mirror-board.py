@@ -354,9 +354,25 @@ def words_of(kind, sec, body):
     return {"kind": kind, "message": body}
 
 
+THREAD_BLOCK = re.compile(r"<!-- beacon-thread -->(.*?)<!-- /beacon-thread -->", re.S)
+THREAD_ENTRY = re.compile(r"<!-- e:\w+ -->\n\*\*(.+?)\*\*(?: \((.*?)\))?, (.+?)\n((?:>.*\n?)*)")
+
+
+def thread_of(body):
+    """The conversation written into the issue body by Scripts/thread.py:
+    [{who, kind, at, text}], oldest first. Empty when there is none."""
+    m = THREAD_BLOCK.search(body or "")
+    if not m:
+        return []
+    return [{"who": e.group(1), "kind": e.group(2) or "", "at": e.group(3),
+             "text": re.sub(r"(?m)^>\s?", "", e.group(4)).strip()}
+            for e in THREAD_ENTRY.finditer(m.group(1))]
+
+
 def issue_text(issue, kind):
     """The issue's text as the board holds it: (words, sections, body)."""
     body = (issue.get("body") or "")
+    body = THREAD_BLOCK.sub("", body)
     body = re.sub(r"<!--\s*beacon-metadata.*?-->", "", body, flags=re.S).strip()[:BODY_LIMIT]
     # The relay quotes the reporter's words in the issue; the board shows them plain.
     sec = {k: re.sub(r"(?m)^>\s?", "", v).strip() for k, v in sections(body).items()}
@@ -386,6 +402,7 @@ def new_document(app, issue, status, column, known=None):
         "status": status or "filed", "title": issue["title"],
         "reporter": reporter_of(issue, meta, known, app),
         "closeNote": close_note(issue),
+        "thread": thread_of(issue.get("body")),
         "impact": label_value(labels, "impact:"), "area": label_value(labels, "area:"),
         "body": words, "context": context,
         "attachmentCount": 0, "issueNumber": issue["number"], "issueURL": issue["url"],
@@ -468,6 +485,9 @@ def main():
                 impact = label_value([l["name"] for l in issue["labels"]], "impact:")
                 if impact and d.get("impact") != impact:
                     extra["impact"] = impact
+            thread = thread_of(issue.get("body"))
+            if thread != (d.get("thread") or []):
+                extra["thread"] = thread
             note = close_note(issue)
             if note != d.get("closeNote"):
                 extra["closeNote"] = note

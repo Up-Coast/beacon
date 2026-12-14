@@ -275,6 +275,8 @@
   .zone.expanded { gap: 10px; }
   .zonelist { text-transform: none; letter-spacing: 0; font-weight: 400; }
   .triagecard { scroll-margin-top: 12px; }
+  .thread .turn { border-left: 3px solid var(--line); padding-left: 10px; margin: 8px 0; }
+  .thread .turntext { white-space: pre-wrap; overflow-wrap: anywhere; margin: 2px 0 0; }
   .list details[data-ref] { scroll-margin-top: 12px; }
   .triagecard.isopen { border-color: var(--accent); box-shadow: var(--shadow); }
   .triagecard .detail { padding: 0; }
@@ -293,6 +295,8 @@
   .grip svg { width: 14px; height: 14px; }
   .card.movable { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .card.movable .open { user-select: none; -webkit-user-select: none; }
+  /* The write-up under an open card is text to read and quote: it selects, and pressing on it never starts a drag. */
+  .card.movable .detail { user-select: text; -webkit-user-select: text; cursor: auto; }
   .card.dragging, .list details.dragging { opacity: .35; }
   .dropbefore { box-shadow: 0 -3px 0 var(--accent); }
   .dropafter { box-shadow: 0 3px 0 var(--accent); }
@@ -1205,6 +1209,13 @@
     }
     if (r.finding) prose.append(words("Finding", [r.finding.verdict, r.finding.intent, ...(r.finding.citations || [])].filter(Boolean).join("\n")));
     if (r.triageNote) prose.append(words("Triage note", r.triageNote));
+    // The conversation kept in the issue body: who said what, and when.
+    if (Array.isArray(r.thread) && r.thread.length) {
+      prose.append(el("div", { class: "thread" }, el("h3", { text: "Conversation" }),
+        ...r.thread.map((t) => el("div", { class: "turn" },
+          el("p", { class: "meta" }, el("strong", { text: String(t.who || "") }), document.createTextNode((t.kind ? " (" + t.kind + ")" : "") + " · " + String(t.at || ""))),
+          el("p", { class: "turntext", text: String(t.text || "") })))));
+    }
     // Why it was closed: the comment that closed the GitHub issue, which the
     // mirror copies here, so a close never shows without its reason.
     const cn = r.closeNote && typeof r.closeNote === "object" ? r.closeNote : null;
@@ -1671,7 +1682,7 @@
     grip.innerHTML = GRIP;
     c.classList.add("movable");
     c.addEventListener("pointerdown", (e) => {
-      if (e.pointerType === "touch" || e.target.closest(".grip, select, a, textarea, input, button:not(.open), label")) return;
+      if (e.pointerType === "touch" || e.target.closest(".grip, select, a, textarea, input, button:not(.open), label, .detail")) return;
       startDrag(e, r, c, moves);
     });
     grip.addEventListener("pointerdown", (e) => startDrag(e, r, c, moves));

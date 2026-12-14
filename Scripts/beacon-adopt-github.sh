@@ -64,7 +64,7 @@ cat <<MSG
 Done. Commit what was copied. Still yours to do, once (docs/setup-github.md):
   1. Register a GitHub OAuth App with Device Flow enabled; put its Client ID in the app.
   2. Set the pickup going: Triage/PICKUP.md as a daily scheduled task on your Mac,
-     and the worker: Triage/WORKER.md as an hourly one.
+     and the worker: Triage/WORKER.md as a twice-a-day one.
 MSG
 if [ "$WITH_ACTIONS" = 1 ]; then
   cat <<MSG

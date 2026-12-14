@@ -41,10 +41,10 @@ A report labelled `type:feedback-document` is not one item. The reporter wrote t
 Read the three fixed headings: "What they expected", "What actually happened" and "Steps to see it". If any of them is missing or says nothing:
 
 1. Add `needs-info`.
-2. Comment with the specific question the report leaves open, for the owner to decide whether to ask.
+2. Write the specific question the report leaves open into the issue body, for the owner to decide whether to ask: `python3 Scripts/thread.py add --repo <repository> --issue <n> --who Claude --kind "triage question" --text "<the question>"`. Beacon shows the body, not comments, so the owner reads it there.
 3. Stop.
 
-Write at most two questions, and phrase them as questions. Never write to the tester: the comment is the record, not a message to them.
+Write at most two questions, and phrase them as questions. Never write to the tester: the entry in the ticket is the record, not a message to them.
 
 Never ask for something the report already contains. The app details, the settings and the folder layout are all in the collapsed sections. Asking for them tells the reporter nobody read their report.
 

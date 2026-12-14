@@ -6,12 +6,12 @@ The worker is the prompt for a Claude Code scheduled task that builds, proves an
 
 1. Copy the prompt below.
 2. Fill in the values in the `FILL IN` block at its top.
-3. In the Claude desktop app on the Mac that has your apps' source, ask Claude to create a scheduled task with the prompt, running **hourly**, with the permission mode set to **Auto**.
+3. In the Claude desktop app on the Mac that has your apps' source, ask Claude to create a scheduled task with the prompt, running **twice a day** (2 am and 2 pm), with the permission mode set to **Auto**.
 
 | Setting | Use | Why |
 |---|---|---|
 | How it runs | A Desktop scheduled task | It runs on your Mac with your checkouts, `gh` and Xcode, and each run starts a fresh session. `/loop` stops after 7 days and only while its session stays open. Cloud routines cannot reach your Mac. |
-| How often | Hourly | A run that is still going when the next one is due makes the next one skip, so runs never overlap. |
+| How often | Twice a day (2 am and 2 pm) | A run that is still going when the next one is due makes the next one skip, so runs never overlap. |
 | Permission mode | Auto | In Manual mode a run stops at the first permission prompt and waits for you. |
 | Folder | Your code folder (`CODE_ROOT`) | The worker makes its own worktree for each report. |
 
@@ -23,9 +23,9 @@ The task runs only while the Claude app is open and the Mac is awake. A missed r
 |---|---|---|
 | Starts it | Status In progress, column In progress | Label `in-progress` |
 | Finishes it | Status Done, column Done, the commit in Fix | A comment naming the commit and the proof, label `auto-fixed`, closed |
-| Stops on it | Back in To do, flag **Blocked**, the reason under "Why the work stopped" | A comment saying why and what it needs, label `flag:blocked` |
+| Stops on it | Back in To do, flag **Blocked**, the reason under "Why the work stopped" | The reason and what it needs, in the issue body under "Conversation on the Beacon board", label `flag:blocked` |
 
-Branches and pull requests move reports by themselves: each hourly run starts by running `Scripts/mirror-board.py`, which sets In progress when a `beacon/<issue>-*` branch or an open pull request names the issue, and Done when one is merged. It needs no judgement, so it works for branches and pull requests anyone opens. A report flagged Blocked or Waiting for human keeps its status.
+Branches and pull requests move reports by themselves: each run starts by running `Scripts/mirror-board.py`, which sets In progress when a `beacon/<issue>-*` branch or an open pull request names the issue, and Done when one is merged. It needs no judgement, so it works for branches and pull requests anyone opens. A report flagged Blocked or Waiting for human keeps its status.
 
 The report's detail shows a link at the top: the **Pull request** while the worker has one open for kept work, and **Merged: commit** once it merges.
 
@@ -75,7 +75,7 @@ THE WORDS. Columns: upnext is To do, inprogress is In progress, done is Done. Wh
 0c. Answer questions (before any building)
    Two kinds of report get this step. (1) Flagged "Ask Claude". (2) Flagged "Blocked" whose `editedAt` is later than `blocked.at`: the owner has touched it since you stopped, so read her note without waiting for her to tick anything. For kind 2: if the note asks a question, answer it as below and leave Blocked on. If the note is an answer or an instruction, take it as the answer to your stop: remove "Blocked" from `flags` (keep `blocked` for the record) and work the report in step 1.
    read_db query collection "reports" where [["flags","array-contains","Ask Claude"]], and where [["flags","array-contains","Blocked"]] (then keep those edited after blocked.at). For each: the owner has written a question in `ownerNote` (and may have attached images in `ownerAttachments`). Read the ticket, the issue, the note and the relevant code. Do not build, change code or merge anything. Answer the question directly and honestly: if you do not know, say so.
-   Post the answer as a comment on the issue ("**Claude's reply:** ..."), and write onto the report, pinned: claudeReply {text: <the answer>, at: <ISO>}, and flags = the existing flags without "Ask Claude" and with "Waiting for human" (the report goes back to the owner). Do not write editedAt. Never answer a question by building the thing.
+   Write the answer into the issue body, where the owner and later sessions read it (`python3 Scripts/thread.py add --repo <repository> --issue <n> --who Claude --kind reply --text "<the answer>"`: it adds a dated entry under "Conversation on the Beacon board" and changes nothing else), and write onto the report, pinned: claudeReply {text: <the answer>, at: <ISO>}, and flags = the existing flags without "Ask Claude" and with "Waiting for human" (the report goes back to the owner). Do not write editedAt. Never answer a question by building the thing.
 
 1. Find the work
    read_db query collection "reports" where [["column","in",["upnext","inprogress"]]], and collection "apps".
@@ -96,7 +96,7 @@ THE WORDS. Columns: upnext is To do, inprogress is In progress, done is Done. Wh
 
 3b. Read everything before you change anything
    - The issue: gh issue view <n> --repo <repository> --comments. The report on the page: its body, finding, triageNote, ownerNote, approval.note, and the owner's images in "reports/<reference>/ownerAttachments" (decode each dataURL to a file and look at it).
-   - The owner cannot edit the ticket, only add a note. Where ownerNote or approval.note differs from the ticket body, the note wins: build the note's version and say in the issue comment that you did. A note that disagrees with the ticket is never a reason to stop.
+   - The owner cannot edit the ticket, only add a note. Where ownerNote or approval.note differs from the ticket body, the note wins: build the note's version and say so in the ticket (`python3 Scripts/thread.py add --repo <repository> --issue <n> --who Claude --kind note --text "Built your note's version: <what differs from the ticket>"`). A note that disagrees with the ticket is never a reason to stop.
    - If the report carries `blocked` from an earlier stop, the owner has cleared the flag: their answer is in ownerNote, approval.note, or an issue comment newer than blocked.at. Act on it. If there is no answer, use what you have and try again once.
    - An approved report is the owner's decision: build what the ticket and the note ask, even where a spec says otherwise, and update that spec in the same commit (TRIAGE.md, gate 2). A report queued by triage (status todo, no approval) is a reproduced bug: build it the same way; nothing about its size or area stops it, and gate 5 is the proof.
 
@@ -138,7 +138,7 @@ THE WORDS. Columns: upnext is To do, inprogress is In progress, done is Done. Wh
      conflict          the change no longer merges cleanly with the default branch
      other             anything else, said in the note
    a. If the work is worth keeping, push work.branch (never the default branch) and open a draft pull request for it: gh pr create --draft --repo <repository> --head <work.branch> --title "<ticket number>: <title>" --body "<what is built and what is missing>". Write it onto the report as pullRequest {number, url, state: "draft"}.
-   b. Comment on the issue, in this shape:
+   b. Write this into the issue body with `python3 Scripts/thread.py add --repo <repository> --issue <n> --who Claude --kind stopped --text "<the text below>"`, in this shape:
         **Beacon worker stopped: <reason, in the words above>**
         What I need from you: <one or two plain sentences, the thing that unblocks it>
         What I tried: <the steps, commands or fixes, briefly>

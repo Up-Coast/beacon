@@ -160,13 +160,13 @@ Triage also sets it by itself on a ticket that only a person can do, such as a l
 
 No one has to move a card for work that exists on GitHub. A branch named `beacon/<issue number>-<words>`, or an open pull request that names the issue (in its branch, or as `Closes #<number>` in its title or body), moves the report to **In progress** and shows the pull request link at the top of the report. A merged pull request moves it to **Done** with the merge commit. A report flagged **Blocked** or **Waiting for human** keeps its status and only gets the link.
 
-A script does this (`Scripts/mirror-board.py`), with no AI judgement. It writes to the dashboard when the worker's hourly run starts, so a card moves within the hour. The page cannot read GitHub itself.
+A script does this (`Scripts/mirror-board.py`), with no AI judgement. It writes to the dashboard when each worker run starts (twice a day), so a card moves at the next run. The page cannot read GitHub itself.
 
 An open issue labelled `todo` goes straight to **To do**, approved: the owner filed it already approved, so it skips triage and the worker builds it on its next run.
 
 ## Ask Claude
 
-Write a question in your note and tick **Ask Claude** when you want an answer without a build. The next hourly run of the worker reads the ticket, your note and the code, and answers in a comment on the issue and under **Claude's reply** at the top of the report. It builds nothing. It then unticks **Ask Claude** and ticks **Waiting for human**, so the report is back with you. Untick **Waiting for human** when you want the worker to build it.
+Write a question in your note and tick **Ask Claude** when you want an answer without a build. The next run of the worker (twice a day) reads the ticket, your note and the code, and answers in the ticket itself, under **Conversation on the Beacon board** at the end of the description, and under **Claude's reply** at the top of the report. It builds nothing. It then unticks **Ask Claude** and ticks **Waiting for human**, so the report is back with you. Untick **Waiting for human** when you want the worker to build it.
 
 ## Needs PR approval
 
@@ -244,7 +244,7 @@ The page could update the issue the moment you change something, through a GitHu
 
 ## Change a report's status and flags
 
-Every opened report has **Your changes** (for people who can edit the page): the status, the flags, your note, and **Save changes**. Pick the status, tick the flags, add any of your own separated by commas, write a note, and **Save changes**. The note is on every report and is the instruction for the work once you choose To do. Choosing To do approves it; Closed: canceled, Closed: duplicate, Closed: feedback and Closed: works as designed close its issue on the next run. Everything you change on the board is copied to the GitHub issue by the daily check (`Scripts/push-edits.py`): the labels for the status and flags, and open or closed. A report you have changed by hand keeps its status and column, so GitHub's labels never put it back. Its title and description still follow the GitHub issue when it was written there, since you only add your note on the board.
+Every opened report has **Your changes** (for people who can edit the page): the status, the flags, your note, and **Save changes**. Pick the status, tick the flags, add any of your own separated by commas, write a note, and **Save changes**. The note is on every report and is the instruction for the work once you choose To do. Choosing To do approves it; Closed: canceled, Closed: duplicate, Closed: feedback and Closed: works as designed close its issue on the next run. Everything you change on the board is copied to the GitHub issue by the daily check (`Scripts/push-edits.py`): the labels for the status and flags, open or closed, and your note, which is written into the issue description under **Conversation on the Beacon board** with your name and the time (an edited note is added as a new entry, so nothing is overwritten). Claude's replies and triage's questions go into the same place, each with its speaker and time, so the ticket carries the whole conversation. A report you have changed by hand keeps its status and column, so GitHub's labels never put it back. Its title and description still follow the GitHub issue when it was written there, since you only add your note on the board.
 
 ## Filter
 
