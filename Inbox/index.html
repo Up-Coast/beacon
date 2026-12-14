@@ -219,6 +219,8 @@
   .linkish.strong { font-weight: 700; }
   .editor textarea { min-height: 64px; background: var(--surface); }
   .chip.you { border-color: var(--wait); color: var(--wait); }
+  .agent-ic { display: inline-flex; vertical-align: -2px; width: 13px; height: 13px; margin-right: 4px; }
+  .agent-ic svg { width: 13px; height: 13px; display: block; }
   /* Impact: one shape per level, heaviest for "blocked", so colour is never the only cue. */
   .impact { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 20px; height: 20px; vertical-align: -4px; }
   .impact svg { width: 20px; height: 20px; display: block; }
@@ -700,7 +702,7 @@
     "needs-human":         ["hold", "To Triage", "Needs your decision"],
     "needs-info":          ["hold", "To Triage", "Needs more info"],
     "cannot-reproduce":    ["hold", "To Triage", "Can't reproduce"],
-    "expectation-mismatch":["hold", "To Triage", "Confusing to users"],
+    "expectation-mismatch":["hold", "To Triage", "Needs your decision"], // old data; the flag it carried is gone
     todo:                  ["triaging", "To do"],
     approved:              ["triaging", "To do"],
     triaging:              ["triaging", "In progress"],
@@ -753,6 +755,8 @@
   // Only a report with no column falls back to its status.
   const columnOf = (r) => {
     if (isClosed(r)) return "closed";
+    // A report an agent needs the owner for is always in To Triage, whatever column it was stored in.
+    if (!["done", "deployed"].includes(r.column) && r.status !== "auto-fixed" && r.status !== "deployed" && flagsOf(r).some((f) => FLAG_INFO[f] && FLAG_INFO[f].agent)) return "todo";
     // Being worked is In progress, whatever an older `upnext` says.
     if (r.status === "triaging" && (!r.column || r.column === "upnext" || r.column === "inprogress")) return "inprogress";
     if (COLUMN_IDS.has(r.column)) return r.column;
@@ -1095,7 +1099,9 @@
   // a session attached in `flags`.
   const flagsOf = (r) => {
     const own = r.duplicateOf ? "" : (STATUS[r.status] || [])[2];
-    return [...new Set([own, ...(Array.isArray(r.flags) ? r.flags : [])].filter(Boolean))];
+    // "Confusing to users" is not a flag any more; old data that has it shows Needs your decision.
+    const stored = (Array.isArray(r.flags) ? r.flags : []).map((f) => (f === "Confusing to users" ? "Needs your decision" : f));
+    return [...new Set([own, ...stored].filter(Boolean))];
   };
   // Only a report that truly needs the owner's call carries this flag; a
   // report that is just To Triage is not asking for one.
@@ -1121,7 +1127,7 @@
   const blockedOnOwner = (r) => isBlocked(r) && OWNER_STOPS.has(r.blocked && r.blocked.reason);
   // A finished report (Done, Deployed or Closed) waits on no one, whatever
   // flags it still carries from before it was finished.
-  const waitsOnYou = (r) => (needsDecision(r) || blockedOnOwner(r)) && !isFinished(r);
+  const waitsOnYou = (r) => (needsDecision(r) || blockedOnOwner(r) || flagsOf(r).some((f) => f === HOLD_FLAG || f === "Needs design")) && !isFinished(r);
   const BLOCK_REASON = {
     "needs-decision": "Needs your decision", "still-happening": "Fix tried, still happening",
     "cannot-reproduce": "Can't reproduce", "needs-you": "Needs something only you can do",
@@ -1138,11 +1144,27 @@
     : needsDecision(r) && !isFinished(r)
     ? el("div", { class: "decide-line" + (decisionText(r) ? "" : " missing"), text: decisionText(r) ? "Recommendation: " + decisionText(r) : "Recommendation not written yet: triage has to say whether to approve or decline, and why." })
     : null);
-  // The owner's own flag: the report can sit in To do, but the pickup leaves it
-  // alone until she clears the flag (it needs design or a decision first).
+  // A flag the worker or triage sets when a person has to act: the pickup leaves the
+  // report alone until the flag is cleared, and it is always in To Triage meanwhile.
   const HOLD_FLAG = "Waiting for human";
-  const FLAGS = [...new Set([...Object.values(STATUS).map((v) => v[2]).filter(Boolean), HOLD_FLAG, BLOCK_FLAG, "Needs PR approval", "Ask Claude"])];
-  const chips = (r) => flagsOf(r).map((l) => el("span", { class: "chip" + (l === "Needs your decision" || l === BLOCK_FLAG ? " you" : ""), text: l }));
+  // Every flag Beacon has, with the sentence that explains it and whether an
+  // agent may set it (Scripts/labels.json is the list; a test keeps these equal).
+  // A computer icon marks the ones an agent may set.
+  const FLAG_INFO = {
+    "Needs your decision": { agent: true, tip: "Claude cannot go on until you decide: the ticket says what the choice is and what Claude recommends." },
+    "Needs more info": { agent: true, tip: "Claude needs more detail from the reporter before anyone can act." },
+    "Can't reproduce": { agent: true, tip: "Claude followed the steps and could not make it happen; nobody works on it until it is seen again." },
+    "Waiting for human": { agent: true, tip: "Work waits on something only a person can do; the worker leaves it alone until the flag is cleared." },
+    "Blocked": { agent: true, tip: "The worker started on it and stopped; the ticket says why." },
+    "Needs design": { agent: true, tip: "It cannot be built until someone has designed how it should look or work." },
+    "Needs PR approval": { agent: false, tip: "The owner wants to approve the pull request before it merges." },
+    "Ask Claude": { agent: false, tip: "The owner has asked Claude something on this ticket and is waiting for the answer." },
+  };
+  const FLAGS = Object.keys(FLAG_INFO);
+  const AGENT_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="2" y="3" width="12" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 13.5h5M8 11v2.5" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>';
+  const agentIcon = () => { const n = el("span", { class: "agent-ic", role: "img", "aria-label": "Claude may set this flag", title: "Claude may set this flag" }); n.innerHTML = AGENT_ICON; return n; };
+  const flagTip = (f) => (FLAG_INFO[f] ? FLAG_INFO[f].tip : "");
+  const chips = (r) => flagsOf(r).map((l) => el("span", { class: "chip" + (l === "Needs your decision" || l === BLOCK_FLAG ? " you" : ""), title: flagTip(l) }, ...(FLAG_INFO[l] && FLAG_INFO[l].agent ? [agentIcon()] : []), document.createTextNode(l)));
   const pill = (r) => { const [cls, label] = STATUS[statusKey(r)] || ["hold", r.status || "—"]; return el("span", { class: "pill " + cls, text: label }); };
   // The number a person says out loud: the app's 2-3 letter prefix and the
   // issue number (UCP-163). A report not yet filed as an issue shows its
@@ -1315,7 +1337,7 @@
     if (s === "approved" || s === "todo") return "todo";
     if (s === "closed") return "declined";
     if (STATUS_CHOICES.some(([k]) => k === s)) return s;
-    return "triaged"; // needs-human, needs-info, cannot-reproduce, expectation-mismatch
+    return "triaged"; // needs-human, needs-info, cannot-reproduce, and the old expectation-mismatch
   };
   const statusFields = (r, choice) => {
     const at = stamp();
@@ -1340,10 +1362,8 @@
     const have = new Set(flagsOf(r));
     const boxes = FLAGS.map((f) => {
       const input = el("input", { type: "checkbox", value: f }); input.checked = have.has(f);
-      return { f, input, node: el("label", { class: "opt" }, input, el("span", { text: f })) };
+      return { f, input, node: el("label", { class: "opt", title: flagTip(f) }, input, ...(FLAG_INFO[f].agent ? [agentIcon()] : []), el("span", { text: f })) };
     });
-    const extra = el("input", { type: "text", "aria-label": "Other flags, separated by commas", placeholder: "Other flags, separated by commas" });
-    extra.value = [...have].filter((f) => !FLAGS.includes(f)).join(", ");
     // One note on every report: what to do or avoid, or anything worth remembering.
     const note = el("textarea", { placeholder: "Your note: what the work should do or avoid, or anything to remember", "aria-label": "Your note" });
     note.value = r.ownerNote || (r.approval && r.approval.note) || "";
@@ -1391,8 +1411,7 @@
     };
     const save = el("button", { type: "button", class: "primary", text: "Save changes" });
     save.addEventListener("click", () => {
-      const flags = [...boxes.filter((b) => b.input.checked).map((b) => b.f),
-        ...extra.value.split(",").map((x) => x.trim()).filter(Boolean)];
+      const flags = boxes.filter((b) => b.input.checked).map((b) => b.f);
       // The status is written in its plain form and every flag is listed in
       // `flags`, so what the owner set is exactly what shows.
       act({ ...statusFields(r, status.value), flags: [...new Set(flags)] });
@@ -1400,7 +1419,7 @@
     buttons.push(save);
     // Approving and cancelling are statuses: the Status menu does both.
     return el("div", { class: "editor" }, el("h3", { text: "Your changes" }),
-      el("div", { class: "grid2" }, el("label", { class: "opt" }, el("span", { text: "Status" }), status), extra),
+      el("div", { class: "grid2" }, el("label", { class: "opt" }, el("span", { text: "Status" }), status)),
       el("div", { class: "flagrow" }, ...boxes.map((b) => b.node)), note, ...(ownerImages ? [thumbsEl, attachBtn] : []),
       el("div", { class: "choices" }, save), msg);
   };
@@ -1701,10 +1720,10 @@
     const title = el("button", { type: "button", class: "open", text: r.title || r.reference });
     title.addEventListener("click", () => { if (suppressClick) { suppressClick = false; return; } openReport(r.reference); });
     const c = el("article", { class: "card" + (waitsOnYou(r) ? " decide" : ""), "data-ref": r.reference },
+      el("div", { class: "pills" }, pill(r), ...chips(r)),
       el("div", { class: "titleline" }, impactIcon(r.impact), title),
       el("div", { class: "meta", text: [ticketId(r), KIND[r.kind] || r.kind, r.app && r.app.name].filter(Boolean).join(" · ") }),
-      decisionLine(r),
-      el("div", { class: "pills" }, pill(r), ...chips(r)));
+      decisionLine(r));
     if (canMove()) makeMovable(c, r, moves);
     return c;
   });

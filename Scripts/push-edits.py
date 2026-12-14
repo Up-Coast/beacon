@@ -17,70 +17,29 @@ is written into the issue body under "Conversation on the Beacon board", with
 who and when (Scripts/thread.py); a note is added once, and an edited note is
 a new entry.
 
-Status and flags to labels:
-
-  Inbox                     no status label
-  Triaged                   triaged
-  Backlog                   backlog
-  To do                     todo
-  In progress               in-progress
-  Done                      auto-fixed, closed as completed
-  Deployed                  auto-fixed and deployed, closed as completed
-  Closed: works as designed working-as-intended, closed as completed
-  Closed: canceled          wontfix, closed as not planned
-  Closed: duplicate         duplicate, closed as a duplicate
-  Closed: feedback          feedback-closed, closed as completed
-
-  Needs your decision       needs-human
-  Needs more info           needs-info
-  Can't reproduce           cannot-reproduce
-  Confusing to users        expectation-mismatch
-  any other flag            flag:<the flag, lowercase, hyphens>
-                            (Waiting for human is flag:waiting-for-human,
-                            the worker's Blocked is flag:blocked)
+Which label each board status and flag means is in Scripts/labels.json, the
+only list of labels Beacon allows (read through Scripts/labels.py). A flag the
+list does not have is ignored: no label is ever made up. Done and Deployed close
+the issue as completed; Closed: canceled as not planned; Closed: duplicate as a
+duplicate; the other closed reasons as completed.
 """
 import argparse
 import glob
 import json
 import os
-import re
 import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import thread
 
-STATUS_LABEL = {
-    "new": [], "filed": [], "triaged": ["triaged"], "backlog": ["backlog"],
-    "todo": ["todo"], "approved": ["todo"], "triaging": ["in-progress"],
-    "auto-fixed": ["auto-fixed"], "deployed": ["auto-fixed", "deployed"],
-    "working-as-intended": ["working-as-intended"], "declined": ["wontfix"],
-    "closed": ["wontfix"], "duplicate": ["duplicate"], "feedback-closed": ["feedback-closed"],
-    # Statuses the owner never sets by hand now; they keep their own label.
-    "needs-human": ["triaged", "needs-human"], "needs-info": ["triaged", "needs-info"],
-    "cannot-reproduce": ["triaged", "cannot-reproduce"],
-    "expectation-mismatch": ["triaged", "expectation-mismatch"],
-}
-FLAG_LABEL = {
-    "Needs your decision": "needs-human", "Needs more info": "needs-info",
-    "Can't reproduce": "cannot-reproduce", "Confusing to users": "expectation-mismatch",
-}
-# Closing states: status -> gh close reason
-CLOSES = {
-    "auto-fixed": "completed", "deployed": "completed", "working-as-intended": "completed",
-    "declined": "not planned", "closed": "not planned", "duplicate": "duplicate", "feedback-closed": "completed",
-}
-MANAGED = {l for ls in STATUS_LABEL.values() for l in ls} | set(FLAG_LABEL.values()) | {"deployed"}
+import labels
+
+MANAGED = labels.managed()
 
 
 def gh(*args, check=True):
     return subprocess.run(["gh", *args], check=check, capture_output=True, text=True).stdout
-
-
-def flag_label(flag):
-    if flag in FLAG_LABEL:
-        return FLAG_LABEL[flag]
-    return "flag:" + re.sub(r"[^a-z0-9]+", "-", flag.lower()).strip("-")
 
 
 def main():
@@ -108,10 +67,11 @@ def main():
             except subprocess.CalledProcessError:
                 done["skipped"] += 1
         status = d.get("duplicateOf") and "duplicate" or d.get("status")
-        if status not in STATUS_LABEL:
+        status_labels = labels.status_labels(status)
+        if status_labels is None:
             done["skipped"] += 1
             continue
-        want = set(STATUS_LABEL[status]) | {flag_label(x) for x in (d.get("flags") or [])}
+        want = set(status_labels) | {x for x in (labels.flag_label(f) for f in (d.get("flags") or [])) if x}
         try:
             cur = json.loads(gh("issue", "view", str(number), "--repo", repo, "--json", "labels,state"))
         except subprocess.CalledProcessError:
@@ -119,13 +79,14 @@ def main():
             continue
         have = {l["name"] for l in cur["labels"]}
         add = sorted(want - have)
-        # flag:* labels are the board's own flags, so a cleared flag loses its label.
-        remove = sorted({l for l in have if l in MANAGED or l.startswith("flag:")} - want)
+        # The status and flag labels are the board's own, so a cleared flag loses its label.
+        remove = sorted((have & MANAGED) - want)
         if add or remove:
             if not a.dry_run:
                 for label in add:
                     if label not in made.setdefault(repo, set()):
-                        gh("label", "create", label, "--repo", repo, "--color", "ededed", check=False)
+                        gh("label", "create", label, "--repo", repo, "--color", labels.BY_NAME[label]["color"],
+                           "--description", labels.BY_NAME[label]["description"], "--force", check=False)
                         made[repo].add(label)
                 args = ["issue", "edit", str(number), "--repo", repo]
                 for label in add:
@@ -134,7 +95,7 @@ def main():
                     args += ["--remove-label", label]
                 gh(*args)
             done["labelled"] += 1
-        closing = CLOSES.get(status)
+        closing = labels.close_reason(status)
         is_open = cur["state"].upper() == "OPEN"
         if closing and is_open:
             if not a.dry_run:

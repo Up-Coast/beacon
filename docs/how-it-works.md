@@ -28,7 +28,7 @@ A status is a step in a report's life. A column and its status share a name, so 
 |---|---|---|
 | Backlog | `backlog` | Kept open and not being worked on now. You park a report here by moving it to the Backlog column; moving it out puts back what it was. An issue labelled `backlog` shows here too. |
 | Inbox | `new`, `filed` | Sent, and nobody has triaged it. `new` is not yet an issue; `filed` has an issue in the app's repository. The next daily check triages it. |
-| To Triage | `triaged`, `needs-human`, `needs-info`, `cannot-reproduce`, `expectation-mismatch` | Triage read it and it is not going to To do: it needs something first, or it is yours to move. A flag beside it can say why (below). |
+| To Triage | `triaged`, `needs-human`, `needs-info`, `cannot-reproduce`, `flag:waiting-for-human`, `flag:blocked`, `flag:needs-design` | Triage read it and it is not going to To do: it needs something first, or it is yours to move. A flag beside it can say why (below). |
 | To do | `todo`, `approved` | Queued for the next run. Triage puts a bug it can fix itself here automatically (`todo`); you put anything else here by approving it or dragging it to To do (`approved`). |
 | In progress | `triaging` | A session is working on it now. |
 | Done | `auto-fixed` | Fixed, proven by running the app, and merged. Also an issue a session closed as finished. |
@@ -49,7 +49,9 @@ A flag says more about a report than its status does. A report has one status an
 | Needs your decision | `needs-human` | Triage cannot go on without your call: it is a product or business choice. Whether to fix a bug is never one; a reproduced bug goes to To do. The report must carry triage's recommendation in its `decision` field: approve or decline, in one or two plain sentences, with the reason the report does not already give. No question and no list of choices: approving or declining the report is the choice. The dashboard shows it under the title, and says plainly when it is missing. |
 | Needs more info | `needs-info` | Something the report needs is missing. The question is recorded on the issue, for you to ask the tester or not. |
 | Can't reproduce | `cannot-reproduce` | Three attempts failed. What was tried is written down. Nobody may work on it. |
-| Confusing to users | `expectation-mismatch` | The app did what it should, but the tester expected something else. A separate report about the gap is opened. |
+| Waiting for human | `flag:waiting-for-human` | Work waits on something only a person can do. |
+| Blocked | `flag:blocked` | The worker started and stopped; the ticket says why. |
+| Needs design | `flag:needs-design` | It cannot be built until someone has designed it. |
 | Waiting for human | `flags` list only | Yours to set in Your changes, and set by triage on a ticket only a person can do. The report can sit in To do, but the worker leaves it completely alone until you clear the flag. It is one of two things that hold an approved report back. |
 | Needs PR approval | `flags` list only | Yours to set in Your changes. The worker does the work but opens a pull request instead of merging, and you merge it. |
 | Ask Claude | `flags` list only | Yours to set with a question in your note. The worker answers it in `claudeReply` and on the issue, builds nothing, then unticks it and ticks Waiting for human. |

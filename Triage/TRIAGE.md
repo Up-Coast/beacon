@@ -1,6 +1,6 @@
 # How Beacon reports get triaged
 
-*Last updated: 2026-12-02*
+*Last updated: 2026-12-14*
 
 This is Beacon's triage policy: the app files reports, and this document decides what happens to them. An agent follows it unattended, so every rule is a rule, not a preference. Where a judgement call cannot be avoided, the rule names it and states the safe answer.
 
@@ -10,6 +10,10 @@ The goal is that a tester gets their problem fixed without waiting for a person.
 
 ## The order of work
 
+**Every label, status and flag in this document is in [`Scripts/labels.json`](../Scripts/labels.json), the only list Beacon allows.** A label that is not in it does not exist on GitHub: never invent one, and never touch an issue with `gh` directly; use `Scripts/beacon-ticket.py`, which refuses anything not in the list.
+
+**Whenever an agent needs the owner** (Needs your decision, Needs more info, Can't reproduce, Waiting for human, Blocked, Needs design), the report's status becomes To Triage, every time, whichever column it was in.
+
 Every issue labelled `beacon` goes through these gates **in order**. When a gate fails, the issue stops at that gate. It never falls through to the next one.
 
 Set the report's status to `triaging` when work on it starts, so the owner's dashboard shows what is being looked at now.
@@ -17,7 +21,7 @@ Set the report's status to `triaging` when work on it starts, so the owner's das
 Each report also has a column on the dashboard, `column`, with `columnAt` written beside it whenever it changes. A report waiting on the owner (every gate that stops with a label below, and every feature request, change request and piece of feedback) goes to `todo`. A bug that passes gates 1 to 4 goes to `upnext` when its fix starts. A fix merged by gate 5 goes to `done`. `deployed` is for a fix known to be live. The owner moves reports from `todo` to `upnext` by approving them. Everything in `upnext` is built by [the worker](WORKER.md), through gate 5; the pickup never builds. [The pickup prompt](PICKUP.md) has the exact writes.
 
 1. **Is it complete?** If not: `needs-info`.
-2. **Is it actually a bug?** If not: `working-as-intended` or `expectation-mismatch`.
+2. **Is it actually a bug?** If not: `working-as-intended`, or `needs-human` when the product did what it should and the person expected something else.
 3. **Can it be reproduced?** If not: `cannot-reproduce`.
 4. **Is the fix a product decision?** If so: `needs-human`, with the recommendation. Otherwise it goes to To do.
 5. **Fix it, prove it, merge it.**
@@ -30,8 +34,8 @@ A report labelled `type:feedback-document` is not one item. The reporter wrote t
 
 1. **Read the attached file.** The issue lists it under "The document" (and "What they attached"), at the link beside its name. Download it with `gh` or the link. Read text, Markdown, JSON, CSV, HTML and RTF as they are, PDFs and images with the file reader, and Word, OpenDocument, PowerPoint and Excel files (`.docx`, `.odt`, `.pptx`, `.xlsx`, `.ods`, `.odp`) by unzipping them and reading the XML text inside (`word/document.xml`, `content.xml`, `ppt/slides/*.xml`, `xl/sharedStrings.xml`). If you cannot read the file, add `needs-info`, comment on what stopped you, and stop; never guess at the contents.
 2. **Split it into items.** One item is one thing someone would build, fix, change or decide: a bug, a missing feature, a change to something that exists, a question or a piece of feedback. Follow the document's own structure, whatever it is (headings, a table, a numbered list, paragraphs, a slide per item), but split a section that holds several separate asks, and keep together things that cannot be done apart. Praise and general remarks are items too, filed as `type:feedback`. Do not drop an item because it looks small, duplicated or out of scope, and do not merge two items to keep the count down. Do not invent items the document does not contain.
-3. **File each item as its own issue** in the same repository, with `gh issue create`, using the labels `beacon` and its kind (`type:bug`, `type:feature-request`, `type:change-request` where the repository has it, or `type:feedback`). Never set `impact:*`, `severity:*`, an assignee or a milestone. Write the body in the layout of [the issue format](../Sources/BeaconCore/IssueRendering.swift) for that kind, so the gates can read it: a bug has the headings "What they expected", "What actually happened" and "Steps to see it", filled only from what the document says (a heading the document does not answer says "Not stated in the document", and gate 1 then marks it `needs-info`). Quote the reporter's words from the document and keep their meaning. Start the body with the line `> Part of #<parent number>, from "<section or place in the document>"` so the item points back to its parent and to where in the document it came from. Add the parent's `area:` label when the item clearly belongs to an area.
-4. **Close the loop on the parent.** Comment on the parent with a list of the new issues (`- #<n> <title> (<kind>)`), the count, and anything in the document you could not turn into an item, with the reason. Label the parent `triaged` and `split`, and leave it open: it holds the original document. It is never implemented, never goes to To do, and never waits on the owner. Do the split once: a parent already labelled `split` is left alone.
+3. **File each item as its own issue** in the same repository, with `gh issue create`, using the labels `beacon` and its kind (`type:bug`, `type:feature-request`, `type:change-request` where the repository has it, or `type:feedback`). Never set `impact:*`, an assignee or a milestone. Write the body in the layout of [the issue format](../Sources/BeaconCore/IssueRendering.swift) for that kind, so the gates can read it: a bug has the headings "What they expected", "What actually happened" and "Steps to see it", filled only from what the document says (a heading the document does not answer says "Not stated in the document", and gate 1 then marks it `needs-info`). Quote the reporter's words from the document and keep their meaning. Start the body with the line `> Part of #<parent number>, from "<section or place in the document>"` so the item points back to its parent and to where in the document it came from. Add the parent's `area:` label when the item clearly belongs to an area.
+4. **Close the loop on the parent.** Comment on the parent with a list of the new issues (`- #<n> <title> (<kind>)`), the count, and anything in the document you could not turn into an item, with the reason. Label the parent `feedback-closed` and close it: it holds the original document, is never implemented, never goes to To do and never waits on the owner. Do the split once: a parent that is already closed is left alone.
 5. **Put every new issue on the board** the way the pickup puts any new report there ([the pickup prompt](PICKUP.md)), and work each through the gates in the same run.
 
 ---
@@ -40,7 +44,7 @@ A report labelled `type:feedback-document` is not one item. The reporter wrote t
 
 Read the three fixed headings: "What they expected", "What actually happened" and "Steps to see it". If any of them is missing or says nothing:
 
-1. Add `needs-info`.
+1. Add `needs-info` (the flag Needs more info; the report goes to To Triage).
 2. Write the specific question the report leaves open into the issue body, for the owner to decide whether to ask: `python3 Scripts/thread.py add --repo <repository> --issue <n> --who Claude --kind "triage question" --text "<the question>"`. Beacon shows the body, not comments, so the owner reads it there.
 3. Stop.
 
@@ -50,7 +54,7 @@ Never ask for something the report already contains. The app details, the settin
 
 ## Gate 2 — Is it actually a bug?
 
-**An approved report skips this gate.** When the owner has approved a report (status `approved`, or the report in To do by the owner's hand), the owner has already decided the behaviour should change. Build it. Do not compare it with a requirements document, spec or plan and do not close it as working as intended: those documents record what was built first, a ticket is newer, and software is built first and then iterated. If a document contradicts the ticket, the ticket wins; build the change and update the document in the same commit so they agree. Never decline, defer or hand back an approved report because a document says otherwise. The one exception is the owner's own `Waiting for human` flag: a report carrying it is left completely alone until the owner clears it.
+**An approved report skips this gate.** When the owner has approved a report (status `approved`, or the report in To do by the owner's hand), the owner has already decided the behaviour should change. Build it. Do not compare it with a requirements document, spec or plan and do not close it as working as intended: those documents record what was built first, a ticket is newer, and software is built first and then iterated. If a document contradicts the ticket, the ticket wins; build the change and update the document in the same commit so they agree. Never decline, defer or hand back an approved report because a document says otherwise. The one exception is the `Waiting for human` flag: a report carrying it is left completely alone until the owner clears it.
 
 **Never start from the reporter's "expected". Start from what the product is supposed to do.** Find that in the source before touching anything:
 
@@ -73,12 +77,11 @@ Then compare three things:
 
 When the app did exactly what it was designed to do and the reporter expected something else, **that is a defect in how the product communicates**. It is often more valuable than the bug they thought they were reporting. So:
 
-1. Label the issue `expectation-mismatch` and leave it open.
-2. Open a **separate** issue labelled `beacon`, `type:bug`, `expectation-mismatch`, and the same `area:`. Describe the gap: what the product does, what this person expected, and what they were looking at when they formed that expectation.
-3. Link the two issues.
-4. Write on the issue what the app is actually doing and why. "Working as intended" on its own is never the whole comment: the finding is the gap, not the tester's mistake.
+1. Label the issue `needs-human` and leave it open. It waits in To Triage with the flag Needs your decision.
+2. Write on the ticket, in its body, three things: what the product does and why, what this person expected and what they were looking at when they formed that expectation, and your recommendation (the fix is wording, labels or empty states, never changed behaviour).
+3. Write the recommendation as the report's `decision`, in one or two plain sentences.
 
-Do not fix an `expectation-mismatch` issue by changing the behaviour. The fix is wording, labels and empty states, and those are a person's call; it waits in To Triage for the owner.
+"Working as intended" on its own is never the whole write-up: the finding is the gap, not the tester's mistake. Do not change the behaviour to match the expectation; the owner decides.
 
 ## Gate 3 — Can it be reproduced?
 
@@ -122,50 +125,36 @@ Then:
 3. Close the issue.
 4. Label it `auto-fixed`.
 
-If any of that cannot be produced, open a pull request instead of merging. Label it `needs-human` and write down what is missing.
+If any of that cannot be produced, open a pull request instead of merging. Label it `needs-human` and write down what is missing; the report goes to To Triage.
 
 ---
 
-## Setting severity
+## A red default branch
 
-Severity is set here, never by the app. The reporter gave `impact:`, which is how much the problem costs *them*. Severity is how much it costs *everyone*.
-
-| Severity | Means |
-|---|---|
-| `severity:critical` | Data loss, a security problem, or the app is unusable for anyone who hits it. |
-| `severity:high` | A main path is broken with no workaround. |
-| `severity:medium` | Broken with a workaround, or a secondary path. |
-| `severity:low` | Cosmetic, rare, or only under unusual settings. |
-
-Choose one level higher when any of these is true:
-
-- `impact:blocked` **and** `reproducibility: every-time`
-- more than one person has reported it
-- it touches stored user data, authentication, payments or networking
-
-**A red default branch is always `severity:critical`.** When a check (a test, the build, the type check, a guard) fails on the default branch itself, every push is refused until it is fixed, so nothing else can land. It is filed as a bug with `severity:critical` and `impact:blocked`, goes straight to To do at the top of the list, and is the next thing worked, before any other report. It never waits for the owner and never waits for the daily run. It also gets the label `red-main`, which is how often it happens is counted: pushes to the default branch run only the tests related to the change, and a red default branch means a change broke something those tests did not cover. Three or more `red-main` issues in one repository within 30 days means the related-tests shortcut is not safe for it, and the owner is told once (WORKER.md, step 7) so every push there can be made to run the whole suite. Before filing, run the failing check again on the newest default branch: if it already passes, say so on the stopped report and file nothing.
-
-Impact and severity often disagree, and the disagreement is worth noticing. Several `impact:blocked` reports on a `severity:low` issue usually mean the workaround is harder to find than somebody thought.
+When a check (a test, the build, the type check, a guard) fails on the default branch itself, every push is refused until it is fixed, so nothing else can land. It is filed as an ordinary `type:bug` with `impact:blocked` and the status `todo`, so it sits at the top of To do and is the next thing worked, before any other report. It never waits for the owner and never waits for the daily run. Before filing, run the failing check again on the newest default branch: if it already passes, say so on the stopped report and file nothing.
 
 ## A report from the builder
 
-A report labelled `from-builder` was filed by the app's builder from their own development build. It is approved work, the same as a report the owner approved on the board.
+A report the app's builder files from their own development build is approved work, the same as a report the owner approved on the board. It is filed straight into `todo` (the label `todo` and column To do, with `Scripts/beacon-ticket.py file --status todo`), and the worker builds it. It is never labelled `needs-human` and never waits on the builder's decision. Gate 1 still applies to a bug only when nothing in it says what to change; then it is `needs-info` like any other report.
 
-Without `hold`, it skips gates 2 and 4 and the rule that a feature or change request waits for the owner. Triage files it, labels it `triaged`, sets status `todo` and column `upnext`, and the worker builds it. It is never labelled `needs-human` and never waits on the builder's decision. Gate 1 still applies to a bug only when nothing in it says what to change; then it is `needs-info` like any other report.
-
-With `hold` as well, the builder said "Hold this, don't build yet". Triage files it, labels it `triaged`, and leaves it in To Triage for the builder to move. It is never built until they do.
-
-The app adds `from-builder` only on a development build and only while its `buildsBuilderReportsImmediately` setting is on, which is the default. A TestFlight or App Store report never carries it.
+When the builder says "hold this, don't build yet", the report is filed as `triaged` with the flag Waiting for human (`flag:waiting-for-human`) and stays in To Triage until the builder clears the flag.
 
 ## Tasks only a person can do
 
-Triage reads every ticket for work an agent is not allowed or able to do: a live purchase or refund, moving money, signing in or creating an account, entering a secret, using a physical device, or a legal or business sign-off. Such a ticket is triaged as usual, and it also gets the flag `Waiting for human` (the label `flag:waiting-for-human` on the issue). The flag marks the ticket as the owner's, so it can be moved to Backlog or To do without ticking anything, and the worker never starts it.
+Triage reads every ticket for work an agent is not allowed or able to do: a live purchase or refund, moving money, signing in or creating an account, entering a secret, using a physical device, or a legal or business sign-off. Such a ticket is triaged as usual, and it also gets the flag `Waiting for human` (the label `flag:waiting-for-human` on the issue), and the report goes to To Triage. The worker never starts it until the flag is cleared.
+
+A ticket that needs a design before it can be built gets the flag `Needs design` (`flag:needs-design`) the same way, and also waits in To Triage.
 
 ## The labels
 
-Set by the app: `beacon`, `type:bug|feature-request|change-request|feedback|feedback-document`, `impact:blocked|slowed|irritating|noticed`, `area:<id>`, `from-builder` and `hold` (see [A report from the builder](#a-report-from-the-builder)).
+The list is [`Scripts/labels.json`](../Scripts/labels.json); nothing else may exist on GitHub. In short:
 
-Set by triage: `severity:*`, `red-main`, `needs-info`, `cannot-reproduce`, `expectation-mismatch`, `working-as-intended`, `auto-fixed`, `needs-human`, `triaged`, `split` (a feedback document that has been broken into tickets).
+- Set by the app: `beacon`, `type:bug|feature-request|change-request|feedback|feedback-document`, `impact:blocked|slowed|irritating|noticed`, `area:<id>`.
+- Statuses: `backlog`, `todo`, `in-progress`, `triaged`, `auto-fixed`, `deployed`, `working-as-intended`, `declined`, `duplicate`, `feedback-closed`.
+- Flags (an agent may set the first six; the last two are the owner's): `needs-human` (Needs your decision), `needs-info` (Needs more info), `cannot-reproduce` (Can't reproduce), `flag:waiting-for-human`, `flag:blocked`, `flag:needs-design`, `flag:needs-pr-approval`, `flag:ask-claude`.
+- There is no severity, no priority label, no hold, no test label and no label for a red default branch. A test submission is closed (`Scripts/beacon-ticket.py status ... declined`), not labelled.
+
+Create the list once per repository with `Scripts/beacon-labels.sh`, and remove any other label with its `--prune` option. Agents change a ticket only with `Scripts/beacon-ticket.py`.
 
 `needs-human` is for a product or business choice only the owner can make, never for whether to fix a bug, and the report must say what the call is: write `decision` on the page report (the recommendation, written as one or two plain sentences: approve or decline, and the reason the report itself does not already give. Never a question, a list of choices or an "if nothing is decided" line: approving or declining the report is the choice, so restating it asks nothing.). If you cannot write it, it is not a decision: label `triaged` and leave it for the owner to move.
 
@@ -177,7 +166,7 @@ Create them once per repository with `Scripts/beacon-labels.sh`.
 - Change behaviour to match a reporter's expectation without checking what the product is supposed to do.
 - Refuse, decline or hand back a report the owner approved because a requirements document, spec or plan says the current behaviour is intended. The approval is the product decision.
 - Implement a feature request or a change request, or act on feedback, without the owner authorizing it.
-- Close an issue as "working as intended" when the reporter expected something different, without first filing the expectation-mismatch issue.
+- Close an issue as "working as intended" when the reporter expected something different, without first writing the gap on the ticket and labelling it `needs-human`.
 - Write to a tester. Triage writes on the issue and on the dashboard, and never contacts the person who reported.
 - Move a report the owner placed, or undo a move the owner made. Approving is the owner's.
 - Stop a reproduced bug for approval. Only a product decision stops a bug, and the report must say what it is.

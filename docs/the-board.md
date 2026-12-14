@@ -72,7 +72,7 @@ The **List**, **Board** and **Triage** switch beside the filters changes how the
 | Column | What is in it |
 |---|---|
 | **Inbox** | Received, not triaged yet. |
-| **To Triage** | Triage read it and it is not going to To do. A flag can say why: needs more info, can't reproduce, confusing to users, or needs your decision. Feature and change requests and feedback wait here until you move them. A feedback document stays here as the parent of the reports triage split it into; each of them is its own card. |
+| **To Triage** | Triage read it and it is not going to To do. A flag can say why: needs more info, can't reproduce, needs your decision, waiting for human, blocked or needs design. Whenever Claude sets one of these, the report comes back here, every time. Feature and change requests and feedback wait here until you move them. A feedback document stays here as the parent of the reports triage split it into; each of them is its own card. |
 | **Backlog** | Kept open, not being worked on now. You park a card here; moving it out puts it back where it was. |
 | **To do** | Queued for the next run: bugs triage will fix on its own, and anything you approved. |
 | **In progress** | Being worked on now. |
@@ -148,7 +148,7 @@ Every report with a GitHub issue shows as the app's prefix and the issue number,
 
 ## Reports from the builder
 
-A report you filed from your own development build carries the label `from-builder`. It arrives in To do and the worker builds it, without waiting for you. One you marked "Hold this, don't build yet" also carries `hold` and waits in To Triage until you move it. See [Reports from the builder](options.md#reports-from-the-builder).
+A report you filed from your own development build is filed straight into To do and the worker builds it, without waiting for you. One you marked "Hold this, don't build yet" carries the flag Waiting for human and waits in To Triage until you clear it. See [Reports from the builder](options.md#reports-from-the-builder).
 
 ## Waiting for human
 
@@ -252,7 +252,7 @@ Every opened report has **Your changes** (for people who can edit the page): the
 |---|---|
 | App | The tabs. |
 | Status | Every status, or one status. |
-| Flag | Any flag, or one: Needs your decision, Needs more info, Can't reproduce, Confusing to users, Waiting for human, Blocked, Needs PR approval, Ask Claude. |
+| Flag | Any flag, or one: Needs your decision, Needs more info, Can't reproduce, Waiting for human, Blocked, Needs design, Needs PR approval, Ask Claude. A small computer icon marks the flags Claude may set; Needs PR approval and Ask Claude are yours only. Hover a flag to read what it means. |
 | Kind | Every kind, Bugs, Requests, Change requests, Feedback or Feedback documents. |
 | Impact | Every impact, or one level. |
 | Who sent it | Everyone, **User submitted** (everyone except you: every reporter whose name does not start with abbey or Claude), or one reporter, with how many reports each has sent in the selected app. The numbers follow your other filters, including Hide done, so each is what picking that person would show. A report that came through the website or an app's sheet is listed under the name and address the reporter gave. An issue a Claude session filed is listed as **Claude**: the app's `agentAccounts` names Claude's GitHub account, and `ownerAccounts` names yours, so a session that filed under your sign-in is still shown as Claude. An app that files reports under an account id (so the issue holds no email) can name a lookup on its own system in its `reporterLookup` setting; the board then shows that person's name and address, which never go into the issue. |

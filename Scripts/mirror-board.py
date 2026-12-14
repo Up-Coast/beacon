@@ -28,13 +28,17 @@ What it decides, from the issue's state and labels alone (no judgement):
                                                      (a report flagged Blocked or Waiting for human only gets the link)
 
   open, needs-human / needs-info / cannot-reproduce /
-        expectation-mismatch / working-as-intended   status of that name
+        working-as-intended                          status of that name
+  open, a flag label an agent set (flag:blocked,
+        flag:waiting-for-human, flag:needs-design)   To Triage with that flag, every time: a report
+                                                     an agent needs the owner for always goes back
+                                                     to To Triage, even from To do or In progress
   open, todo (filed already approved by the owner)   status approved, column upnext (To do)
   open, triaged                                      status triaged, column todo
   open, backlog                                      status backlog, column backlog
   open, none of those                                left alone: it still has
                                                      to be triaged
-  closed with wontfix or declined                    status declined
+  closed with declined                               status declined
   closed as a duplicate                              status duplicate
   closed as not planned                              status closed
   closed, working-as-intended                        status working-as-intended
@@ -68,19 +72,12 @@ import sys
 import urllib.error
 import urllib.request
 
-# label -> (status, column); first match in this order wins
-OPEN_LABELS = [
-    ("needs-human", ("needs-human", "todo")),
-    ("needs-info", ("needs-info", "todo")),
-    ("cannot-reproduce", ("cannot-reproduce", "todo")),
-    ("expectation-mismatch", ("expectation-mismatch", "todo")),
-    ("working-as-intended", ("working-as-intended", None)),
-    ("auto-fixed", ("auto-fixed", "done")),
-    # Filed already approved by the owner: straight to To do, no triage.
-    ("todo", ("approved", "upnext")),
-    ("backlog", ("backlog", "backlog")),
-    ("triaged", ("triaged", "todo")),
-]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import labels
+
+# label -> (status, column), first match in the order labels.json gives. The
+# list of labels is Scripts/labels.json; nothing here names one.
+OPEN_LABELS = labels.open_label_results()
 RANK = {"filed": 0, "new": 0, "triaged": 1, "approved": 3, "auto-fixed": 3}  # anything else is 2; a todo label or a closed issue beats every To Triage status
 HELD = {"approved", "todo", "triaging", "declined", "feedback-closed"}
 # Closed is one thing with four reasons (works as designed, canceled, duplicate,
@@ -182,36 +179,38 @@ def load_dir(path):
     return docs
 
 
-def label_value(labels, prefix):
-    for l in labels:
-        if l.startswith(prefix):
-            return l[len(prefix):]
-    return ""
+label_value = labels.label_value
 
 
 def desired(issue):
     """(status, column) the issue's state asks for; None where it asks nothing."""
-    labels = {l["name"] for l in issue["labels"]}
+    names = {l["name"] for l in issue["labels"]}
     if issue["state"].upper() == "CLOSED":
-        if "feedback-closed" in labels:
+        if "feedback-closed" in names:
             return ("feedback-closed", None)
-        if labels & {"wontfix", "declined"}:
+        if "declined" in names:
             return ("declined", None)
-        if (issue.get("stateReason") or "").upper() == "DUPLICATE" or "duplicate" in labels:
+        if (issue.get("stateReason") or "").upper() == "DUPLICATE" or "duplicate" in names:
             return ("duplicate", None)
         if (issue.get("stateReason") or "").upper() == "NOT_PLANNED":
             # Closed without being done, by a session that checked it (no
             # longer applies, a duplicate, an idea with nothing to do yet).
             return ("closed", None)
-        if "working-as-intended" in labels:
+        if "working-as-intended" in names:
             return ("working-as-intended", None)
         # Closed is finished: by Beacon (auto-fixed) or by a session that
         # closed it with a comment naming the commit.
         return ("auto-fixed", "done")
     for label, result in OPEN_LABELS:
-        if label in labels:
+        if label in names:
             return result
     return (None, None)
+
+
+def flags_on(issue):
+    """The board's flag words for the flag labels on the issue, in the list's order."""
+    names = {l["name"] for l in issue["labels"]}
+    return [f["board"] for f in labels.flags() if f["name"] in names]
 
 
 def rank(status):
@@ -381,9 +380,9 @@ def issue_text(issue, kind):
 
 def new_document(app, issue, status, column, known=None):
     repo = app["repository"]
-    labels = [l["name"] for l in issue["labels"]]
+    names = [l["name"] for l in issue["labels"]]
     meta = metadata(issue.get("body"))
-    kind = label_value(labels, "type:") or "feedback"
+    kind = label_value(names, "type:") or "feedback"
     words, sec, body = issue_text(issue, kind)
     ctx = meta.get("context") if isinstance(meta.get("context"), dict) else {}
     reference = meta.get("reference") if isinstance(meta.get("reference"), str) else \
@@ -403,7 +402,7 @@ def new_document(app, issue, status, column, known=None):
         "reporter": reporter_of(issue, meta, known, app),
         "closeNote": close_note(issue),
         "thread": thread_of(issue.get("body")),
-        "impact": label_value(labels, "impact:"), "area": label_value(labels, "area:"),
+        "impact": label_value(names, "impact:"), "area": label_value(names, "area:"),
         "body": words, "context": context,
         "attachmentCount": 0, "issueNumber": issue["number"], "issueURL": issue["url"],
         "ticket": "%s-%d" % (app_prefix(app), issue["number"]),
@@ -414,6 +413,9 @@ def new_document(app, issue, status, column, known=None):
         doc["attachmentLinks"] = links
     if column:
         doc["column"] = column
+    flags = flags_on(issue)
+    if flags:
+        doc["flags"] = flags
     return doc
 
 
@@ -448,9 +450,6 @@ def main():
         known = lookup_reporters(app, {
             a for a in (metadata(i.get("body")).get("account") for i in issues) if isinstance(a, str) and a})
         for issue in issues:
-            # A test submission, labelled test: never on the board.
-            if any(l["name"] == "test" for l in issue["labels"]):
-                continue
             status, column = desired(issue)
             found = by_issue.get((app["id"], issue["number"]))
             if not found:
@@ -491,6 +490,20 @@ def main():
             note = close_note(issue)
             if note != d.get("closeNote"):
                 extra["closeNote"] = note
+            # A flag an agent set on the issue always sends the report back to
+            # To Triage, whatever column it was in, so the owner sees it. A flag
+            # only the owner sets (Needs PR approval, Ask Claude) just shows.
+            have_flags = list(d.get("flags") or [])
+            fresh = [f for f in flags_on(issue) if f not in have_flags]
+            if fresh and issue["state"].upper() == "OPEN" and cur not in CLOSED_STATUSES and cur != "auto-fixed":
+                extra["flags"] = have_flags + fresh
+                agent_fresh = [f for f in labels.flags() if f["board"] in fresh and f["agent"]]
+                if agent_fresh:
+                    extra.update(status=agent_fresh[0].get("mirrorStatus") or "triaged", column="todo", approval=None, columnAt=now)
+                writes.append({"op": "update", "collection": "reports", "doc_id": ref, "data": extra,
+                               "if_version": int(versions.get(ref, base))})
+                counts["update"] += 1
+                continue
             linked = link_change(d, issue, work.get(issue["number"]))
             linked.update(extra) if linked else None
             if linked:

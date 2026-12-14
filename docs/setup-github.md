@@ -44,7 +44,7 @@ To have Claude run this page for you instead, install the plugin. See [Getting B
 | The two workflows | `.github/workflows/beacon-triage.yml`, `.github/workflows/beacon-reproduce.yml` |
 | Issue templates | `.github/ISSUE_TEMPLATE/bug.yml`, `feature.yml`, `config.yml` |
 | A folder for reproduction seed data | `Triage/seeds/` (empty) |
-| Beacon's labels, on GitHub | `beacon`, `type:*`, `impact:*`, `severity:*` and the triage outcome labels |
+| Beacon's labels, on GitHub | every label in `Scripts/labels.json` (`beacon`, `type:*`, `impact:*`, the statuses and the flags) |
 
 The script replaces its own files and leaves every other file alone, so it is safe to re-run. `area:<id>` labels are created as reports arrive. It does not register an OAuth App, install the Claude GitHub App or add secrets. Those are steps 2 and 3.
 

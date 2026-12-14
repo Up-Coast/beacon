@@ -1,0 +1,334 @@
+{
+ "_about": "The only list of GitHub labels Beacon allows. If a label, status, flag or priority is not here, it must not exist on GitHub. Every Beacon script reads this file; the board shows the same words (a test keeps them equal). 'agent' says whether a session may set it; 'board' is the word the board shows.",
+ "labels": [
+  {
+   "name": "beacon",
+   "color": "5B21B6",
+   "description": "Filed from inside the app with Beacon",
+   "group": "marker",
+   "board": "Beacon ticket",
+   "agent": true
+  },
+  {
+   "name": "type:bug",
+   "color": "D73A4A",
+   "description": "Something is broken",
+   "group": "kind",
+   "board": "Bug",
+   "agent": true
+  },
+  {
+   "name": "type:feature-request",
+   "color": "0E8A16",
+   "description": "Something is missing",
+   "group": "kind",
+   "board": "Request",
+   "agent": true
+  },
+  {
+   "name": "type:change-request",
+   "color": "1D76DB",
+   "description": "Something works, but they'd like it done differently",
+   "group": "kind",
+   "board": "Change request",
+   "agent": true
+  },
+  {
+   "name": "type:feedback",
+   "color": "C5DEF5",
+   "description": "General feedback",
+   "group": "kind",
+   "board": "Feedback",
+   "agent": true
+  },
+  {
+   "name": "type:feedback-document",
+   "color": "BFD4F2",
+   "description": "A whole feedback document to split into tickets",
+   "group": "kind",
+   "board": "Feedback document",
+   "agent": true
+  },
+  {
+   "name": "impact:blocked",
+   "color": "B60205",
+   "description": "They can't do what they came to do",
+   "group": "impact",
+   "board": "Impact: blocked",
+   "agent": true
+  },
+  {
+   "name": "impact:slowed",
+   "color": "D93F0B",
+   "description": "There's a workaround, but it costs them time",
+   "group": "impact",
+   "board": "Impact: slowed",
+   "agent": true
+  },
+  {
+   "name": "impact:irritating",
+   "color": "FBCA04",
+   "description": "It bothers them, but they can keep working",
+   "group": "impact",
+   "board": "Impact: irritating",
+   "agent": true
+  },
+  {
+   "name": "impact:noticed",
+   "color": "FEF2C0",
+   "description": "They noticed it; it doesn't really affect them",
+   "group": "impact",
+   "board": "Impact: noticed",
+   "agent": true
+  },
+  {
+   "name": "backlog",
+   "color": "BFBFBF",
+   "description": "Parked: not now, not never",
+   "group": "status",
+   "board": "Backlog",
+   "agent": false,
+   "boardStatus": [
+    "backlog"
+   ],
+   "mirrorStatus": "backlog",
+   "mirrorColumn": "backlog",
+   "openRank": 6,
+   "column": "backlog"
+  },
+  {
+   "name": "todo",
+   "color": "0075CA",
+   "description": "Approved: the worker builds it",
+   "group": "status",
+   "board": "To do",
+   "agent": false,
+   "boardStatus": [
+    "todo",
+    "approved"
+   ],
+   "mirrorStatus": "approved",
+   "mirrorColumn": "upnext",
+   "openRank": 5,
+   "column": "upnext"
+  },
+  {
+   "name": "in-progress",
+   "color": "FBCA04",
+   "description": "The worker is building it",
+   "group": "status",
+   "board": "In progress",
+   "agent": false,
+   "boardStatus": [
+    "triaging"
+   ],
+   "column": "inprogress"
+  },
+  {
+   "name": "triaged",
+   "color": "BFDADC",
+   "description": "Triage has been through it; it waits in To Triage",
+   "group": "status",
+   "board": "To Triage",
+   "agent": false,
+   "boardStatus": [
+    "triaged"
+   ],
+   "mirrorStatus": "triaged",
+   "mirrorColumn": "todo",
+   "openRank": 7,
+   "column": "todo"
+  },
+  {
+   "name": "auto-fixed",
+   "color": "0E8A16",
+   "description": "Fixed, verified and merged",
+   "group": "status",
+   "board": "Done",
+   "agent": false,
+   "boardStatus": [
+    "auto-fixed"
+   ],
+   "closes": "completed",
+   "mirrorStatus": "auto-fixed",
+   "mirrorColumn": "done",
+   "openRank": 4,
+   "column": "done"
+  },
+  {
+   "name": "deployed",
+   "color": "1A7F37",
+   "description": "Fixed and live",
+   "group": "status",
+   "board": "Deployed",
+   "agent": false,
+   "boardStatus": [
+    "deployed"
+   ],
+   "closes": "completed",
+   "also": [
+    "auto-fixed"
+   ],
+   "column": "deployed"
+  },
+  {
+   "name": "working-as-intended",
+   "color": "BFD4F2",
+   "description": "Behaving as designed",
+   "group": "status",
+   "board": "Closed: works as designed",
+   "agent": false,
+   "boardStatus": [
+    "working-as-intended"
+   ],
+   "closes": "completed",
+   "mirrorStatus": "working-as-intended",
+   "mirrorColumn": null,
+   "openRank": 3,
+   "column": null
+  },
+  {
+   "name": "declined",
+   "color": "CCCCCC",
+   "description": "Closed without being done",
+   "group": "status",
+   "board": "Closed: canceled",
+   "agent": false,
+   "boardStatus": [
+    "declined",
+    "closed"
+   ],
+   "closes": "not planned",
+   "column": null
+  },
+  {
+   "name": "duplicate",
+   "color": "CFD3D7",
+   "description": "A copy of another ticket",
+   "group": "status",
+   "board": "Closed: duplicate",
+   "agent": false,
+   "boardStatus": [
+    "duplicate"
+   ],
+   "closes": "duplicate",
+   "column": null
+  },
+  {
+   "name": "feedback-closed",
+   "color": "C5DEF5",
+   "description": "Feedback read; nothing to build",
+   "group": "status",
+   "board": "Closed: feedback",
+   "agent": false,
+   "boardStatus": [
+    "feedback-closed"
+   ],
+   "closes": "completed",
+   "column": null
+  },
+  {
+   "name": "needs-human",
+   "color": "5319E7",
+   "description": "A decision only the owner can make",
+   "group": "flag",
+   "board": "Needs your decision",
+   "agent": true,
+   "tip": "Claude cannot go on until you decide: the ticket says what the choice is and what Claude recommends.",
+   "boardStatus": [
+    "needs-human",
+    "expectation-mismatch"
+   ],
+   "mirrorStatus": "needs-human",
+   "mirrorColumn": "todo",
+   "openRank": 0
+  },
+  {
+   "name": "needs-info",
+   "color": "D4C5F9",
+   "description": "Waiting on an answer from the reporter",
+   "group": "flag",
+   "board": "Needs more info",
+   "agent": true,
+   "tip": "Claude needs more detail from the reporter before anyone can act.",
+   "boardStatus": [
+    "needs-info"
+   ],
+   "mirrorStatus": "needs-info",
+   "mirrorColumn": "todo",
+   "openRank": 1
+  },
+  {
+   "name": "cannot-reproduce",
+   "color": "E4E669",
+   "description": "Could not be made to happen again",
+   "group": "flag",
+   "board": "Can't reproduce",
+   "agent": true,
+   "tip": "Claude followed the steps and could not make it happen; nobody works on it until it is seen again.",
+   "boardStatus": [
+    "cannot-reproduce"
+   ],
+   "mirrorStatus": "cannot-reproduce",
+   "mirrorColumn": "todo",
+   "openRank": 2
+  },
+  {
+   "name": "flag:waiting-for-human",
+   "color": "F9D0C4",
+   "description": "Needs a person before work can go on",
+   "group": "flag",
+   "board": "Waiting for human",
+   "agent": true,
+   "tip": "Work waits on something only a person can do; the worker leaves it alone until the flag is cleared."
+  },
+  {
+   "name": "flag:blocked",
+   "color": "B60205",
+   "description": "The worker started and stopped",
+   "group": "flag",
+   "board": "Blocked",
+   "agent": true,
+   "tip": "The worker started on it and stopped; the ticket says why."
+  },
+  {
+   "name": "flag:needs-design",
+   "color": "C2E0C6",
+   "description": "Needs a design before it can be built",
+   "group": "flag",
+   "board": "Needs design",
+   "agent": true,
+   "tip": "It cannot be built until someone has designed how it should look or work."
+  },
+  {
+   "name": "flag:needs-pr-approval",
+   "color": "D4C5F9",
+   "description": "The owner reviews the pull request first",
+   "group": "flag",
+   "board": "Needs PR approval",
+   "agent": false,
+   "tip": "The owner wants to approve the pull request before it merges."
+  },
+  {
+   "name": "flag:ask-claude",
+   "color": "BFDADC",
+   "description": "The owner has a question for Claude",
+   "group": "flag",
+   "board": "Ask Claude",
+   "agent": false,
+   "tip": "The owner has asked Claude something on this ticket and is waiting for the answer."
+  }
+ ],
+ "prefixes": [
+  {
+   "prefix": "area:",
+   "color": "EDEDED",
+   "description": "The part of the app, set by the app from its index",
+   "group": "area",
+   "agent": true
+  }
+ ],
+ "legacyStatus": {
+  "closed": "declined"
+ }
+}

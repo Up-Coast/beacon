@@ -126,9 +126,9 @@ The reporter's words are quoted verbatim, every line prefixed with `> `.
 
 Metadata keys: `beacon_schema` (`"1"`), `report_id`, `reference`, `kind`, `impact`, `area`, `account`, `app_version`, `app_build`, `consent_version`, `started_at`, plus `commit`, `reproducibility`, `step_count` and `review_source` when they apply. Every value is a string.
 
-**Labels** set by the app: `beacon`, `type:<kind>`, `impact:<impact>`, and `area:<id>` unless the area is `not-sure`. The app never sets `severity:*`.
+**Labels** set by the app: `beacon`, `type:<kind>`, `impact:<impact>`, and `area:<id>` unless the area is `not-sure`.
 
-`IssueRenderer.Labels` holds the whole label vocabulary, including the labels triage sets: `needs-info`, `cannot-reproduce`, `expectation-mismatch`, `working-as-intended`, `auto-fixed`, `needs-human`, `triaged` and `severity:*`. `Scripts/beacon-labels.sh <owner/repo>` and the relay's `FIXED_LABELS` carry one `type:<kind>` label per kind. The script creates all of them except `area:*` on a repository.
+The one list of labels is `Scripts/labels.json` (see [The one list of labels](#the-one-list-of-labels)). `Scripts/beacon-labels.sh <owner/repo>` creates all of them except `area:*` on a repository.
 
 ## Secret sweep
 
@@ -234,7 +234,7 @@ reports/<BN-reference>/attachments/<n>    one document per image, n from 1
 
 The page reads `name`, `repository`, `platform` and `tracker` from `apps`, and writes all five fields from its Apps view. The pickup reads `folder` and `tracker`. The page's reference is `BN-` plus 3 random bytes in uppercase hex, so it has the same form as the sheet's reference.
 
-The page knows these status values (its `STATUS` map): `new`, `filed`, `triaging`, `auto-fixed`, `needs-human`, `approved`, `declined`, `needs-info`, `cannot-reproduce`, `working-as-intended`, `expectation-mismatch`, `triaged`. Any other value renders as a grey pill showing the raw value. The board wording for each is in [How it works](../docs/how-it-works.md).
+The page knows these status values (its `STATUS` map): `new`, `filed`, `triaging`, `auto-fixed`, `needs-human`, `approved`, `declined`, `needs-info`, `cannot-reproduce`, `working-as-intended`, `triaged`. The old `expectation-mismatch` still renders, as Needs your decision. Any other value renders as a grey pill showing the raw value. The board wording for each is in [How it works](../docs/how-it-works.md).
 
 **Images.** The browser shrinks each image with `createImageBitmap` and a canvas to at most 1600 px on the long edge (`IMAGE_MAX_EDGE`). It encodes JPEG at quality 0.85, 0.75, 0.65, 0.55 then 0.45 until the result is at most 180 KiB (`IMAGE_TARGET_BYTES`), and refuses the image if it is still larger. A report holds at most six images (`IMAGE_MAX_COUNT`). Images come from the file picker (`accept="image/*"`) or a paste. Each image is its own document so the board can list reports without loading pictures.
 
@@ -514,10 +514,35 @@ xcodebuild build -scheme Beacon -destination 'generic/platform=iOS Simulator'
 
 **Only the host app is captured.** On macOS the capture asks only for this process's windows, and on iOS the screenshot is drawn from the app's own views. The reporter does not have to trust that nothing else is recorded.
 
-**The app never sets severity.** The reporter says what it costs them. Severity is what it costs everyone, and that is triage's call.
+**Beacon has no severity.** The reporter says what it costs them (`impact:`); nothing else ranks a ticket.
 
 **A report is saved to disk before it is sent.** The network is the one part nobody controls, so a failed send never loses a report.
 
 **Attachments go to their own branch through the contents API.** The issue API cannot take a file, and the browser uploader is not a published endpoint. A separate branch means a report never touches a branch anyone builds from.
 
 **The reproduction workflow fails until it is wired.** A half-configured workflow that passes would report a green run that proved nothing.
+
+## The one list of labels
+
+`Scripts/labels.json` is the only list of GitHub labels Beacon allows. If a label, status, flag or priority is not in it, it does not exist on GitHub. Each entry has its `name`, `color`, `description`, the `board` word it maps to, whether an `agent` may set it, and, for a status, the board statuses it stands for (`boardStatus`), the column it puts the ticket in and the reason it closes the issue. A flag also has a one-sentence `tip`. `area:` is the one allowed prefix, set by the app from its index.
+
+Four scripts read it, through `Scripts/labels.py`, and none holds a second copy: `beacon-labels.sh` (creates the labels in a repository; `--prune` deletes every other label), `mirror-board.py`, `push-edits.py` and `beacon-ticket.py`. The board page cannot read the file, so it carries the flag words and tips as `FLAG_INFO`; `Scripts/test_labels.py` fails when the two differ.
+
+Whenever an agent sets a flag it may set (Needs your decision, Needs more info, Can't reproduce, Waiting for human, Blocked, Needs design), the report's status becomes To Triage. The mirror and the board both do it, so it holds whichever runs first.
+
+### The Beacon command
+
+`Scripts/beacon-ticket.py` is the one way a session touches a ticket. Sessions never use GitHub issues directly.
+
+```
+python3 Scripts/beacon-ticket.py file    --repo neori --kind bug --title "..." --body-file body.md [--impact blocked] [--flag "Needs design"] [--status todo]
+python3 Scripts/beacon-ticket.py comment --repo neori --issue 12 --body-file note.md
+python3 Scripts/beacon-ticket.py flag    --repo neori --issue 12 "Needs design"
+python3 Scripts/beacon-ticket.py unflag  --repo neori --issue 12 "Needs design"
+python3 Scripts/beacon-ticket.py status  --repo neori --issue 12 declined
+python3 Scripts/beacon-ticket.py show    --repo neori --issue 12
+```
+
+Put `--dry-run` before the subcommand to print the GitHub calls and write nothing. Repo keys: `up-coast-portal`, `coast`, `neori`, `keto-tracker`, `lighter-brighter-steady`, `beacon`. It refuses any value not in the list, a body that is empty, under 200 characters or only a file path, and a bug without the headings "What they expected", "What actually happened" and "Steps to see it". It uses the REST API through `gh api`, so it works where GraphQL is blocked, and runs as the `upcoastai` account when that account is signed in, the default account otherwise. A new ticket may start as `backlog`, `todo` (approved work) or `triaged`; filing with a flag puts it in To Triage.
+
+After it writes GitHub it prints the board document to write: its `reference` is `GH-<board key>-<number>` (the board's key for `up-coast-portal` is `ccm-replacement`), with the status, column and flags. The session writes that document to the board. Test it with `python3 Scripts/test_labels.py`.

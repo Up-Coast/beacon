@@ -68,9 +68,9 @@ and what happened:
 - **Intended = what happened, and the reporter expected the same** → they
   were describing something else. Ask.
 - **Intended = what happened, but the reporter expected something else** →
-  **expectation mismatch.** Label `expectation-mismatch`, open a *separate*
-  issue about the communication gap, link them, and reply in the reporter's
-  own terms — never "working as intended" alone.
+  **expectation mismatch.** Label `needs-human` and write on the ticket what
+  the product does, what the person expected and your recommendation — never
+  "working as intended" alone.
 
 This gate exists because a fix that chases a reporter's expectation without
 checking the product's intent changes the product by accident.
@@ -130,8 +130,8 @@ label `needs-human`, and say what's missing.
 
 ### 6. Always
 
-Set severity per the table in `TRIAGE.md` — it is your judgement about the
-product, not the reporter's about themselves. Add `triaged`. Write the
+Add `triaged`. Change tickets only with `Scripts/beacon-ticket.py`; only the
+labels in `Scripts/labels.json` exist. Write the
 outcome on the issue and on the board in plain words, whatever it is. Never
 write to the tester: the board and the issue are the record, and the owner
 decides whether anybody replies.
