@@ -1406,6 +1406,7 @@
       return { to, key: to, label: COLUMN_NAME[to], fields };
     }).concat(from === "closed" ? [] : [
       { to: "closed", key: "cancel-declined", label: "Closed: canceled", fields: cancelFields(r, "declined", "") },
+      { to: "closed", key: "close-designed", label: "Closed: works as designed", fields: { status: "working-as-intended", columnAt: stamp() } },
       { to: "closed", key: "cancel-duplicate", label: "Closed: duplicate", fields: cancelFields(r, "duplicate", "") },
       { to: "closed", key: "close-feedback", label: "Closed: feedback", fields: cancelFields(r, "feedback", "") },
     ]);
@@ -1850,12 +1851,13 @@
   });
   const TRIAGE_ZONES = [
     ["backlog", "Backlog"], ["upnext", "To do"], ["inprogress", "In progress"], ["done", "Done"], ["deployed", "Deployed"],
-    ["cancel-declined", "Closed: canceled"], ["cancel-duplicate", "Closed: duplicate"], ["close-feedback", "Closed: feedback"],
+    ["cancel-declined", "Closed: canceled"], ["close-designed", "Closed: works as designed"], ["cancel-duplicate", "Closed: duplicate"], ["close-feedback", "Closed: feedback"],
   ];
   const zoneOf = (r) => {
     const c = columnOf(r);
     if (c !== "closed") return c;
     if (r.status === "feedback-closed") return "close-feedback";
+    if (r.status === "working-as-intended") return "close-designed";
     return r.status === "duplicate" || r.duplicateOf ? "cancel-duplicate" : "cancel-declined";
   };
   const zonesOpen = new Set();
