@@ -711,7 +711,6 @@
     approved:              ["triaging", "To do"],
     triaging:              ["triaging", "In progress"],
     "auto-fixed":          ["fixed", "Done"],
-    deployed:              ["fixed", "Deployed"],
     // Closed is one thing with four reasons. Every one is a way out with no
     // column, and the page, the scripts and the docs all treat them alike.
     "working-as-intended": ["hold", "Closed: works as designed"],
@@ -732,7 +731,7 @@
     ["decide", "Needs your decision", (r) => waitsOnYou(r)],
     ["new", "Inbox", (r) => r.status === "new" || r.status === "filed"],
     ["open", "In progress", (r) => BEING_WORKED.has(r.status)],
-    ["fixed", "Done", (r) => r.status === "auto-fixed" || r.status === "deployed"],
+    ["fixed", "Done", (r) => r.status === "auto-fixed"],
   ];
 
   // ---- The board layout's columns. A report's `column` says where it
@@ -747,7 +746,6 @@
     ["upnext", "To do", "Queued for the next run."],
     ["inprogress", "In progress", "Being worked on now."],
     ["done", "Done", "Fixed and merged."],
-    ["deployed", "Deployed", "Live for the people using it."],
   ];
   const COLUMN_IDS = new Set(COLUMNS.map((c) => c[0]));
   // The statuses that are Closed, each with its reason. The one definition: a report
@@ -760,11 +758,10 @@
   const columnOf = (r) => {
     if (isClosed(r)) return "closed";
     // A report an agent needs the owner for is always in To Triage, whatever column it was stored in.
-    if (!["done", "deployed"].includes(r.column) && r.status !== "auto-fixed" && r.status !== "deployed" && flagsOf(r).some((f) => FLAG_INFO[f] && FLAG_INFO[f].agent)) return "todo";
+    if (r.column !== "done" && r.status !== "auto-fixed" && flagsOf(r).some((f) => FLAG_INFO[f] && FLAG_INFO[f].agent)) return "todo";
     // Being worked is In progress, whatever an older `upnext` says.
     if (r.status === "triaging" && (!r.column || r.column === "upnext" || r.column === "inprogress")) return "inprogress";
     if (COLUMN_IDS.has(r.column)) return r.column;
-    if (r.status === "deployed") return "deployed";
     if (r.status === "auto-fixed" || (r.status === "triaged" && r.fixCommit)) return "done";
     if (r.status === "backlog") return "backlog";
     if (r.status === "approved" || r.status === "todo") return "upnext";
@@ -1194,7 +1191,7 @@
   // set herself (no `blocked` record) is her own hold, not a question for her.
   const OWNER_STOPS = new Set(["needs-decision", "needs-you", "unclear"]);
   const blockedOnOwner = (r) => isBlocked(r) && OWNER_STOPS.has(r.blocked && r.blocked.reason);
-  // A finished report (Done, Deployed or Closed) waits on no one, whatever
+  // A finished report (Done or Closed) waits on no one, whatever
   // flags it still carries from before it was finished.
   const waitsOnYou = (r) => (needsDecision(r) || blockedOnOwner(r) || flagsOf(r).some((f) => f === HOLD_FLAG || f === "Needs design")) && !isFinished(r);
   const BLOCK_REASON = {
@@ -1388,7 +1385,7 @@
   const movesFor = (r) => {
     const from = columnOf(r);
     // A column and its status are the same word, so a move writes both.
-    const STATUS_FOR = { backlog: "backlog", reported: "filed", todo: "triaged", inprogress: "triaging", done: "auto-fixed", deployed: "deployed" };
+    const STATUS_FOR = { backlog: "backlog", reported: "filed", todo: "triaged", inprogress: "triaging", done: "auto-fixed" };
     return COLUMNS.map(([to]) => to).filter((to) => to !== from).map((to) => {
       const at = stamp();
       const leaving = r.status === "approved" || from === "closed" ? { approval: null, statusBeforeApproval: null } : {};
@@ -1415,7 +1412,7 @@
   // Each status the owner can pick, in flow order, and the fields that set it.
   const STATUS_CHOICES = [
     ["backlog", "Backlog"], ["filed", "Inbox"], ["triaged", "To Triage"], ["todo", "To do"], ["triaging", "In progress"],
-    ["auto-fixed", "Done"], ["deployed", "Deployed"], ["working-as-intended", "Closed: works as designed"], ["declined", "Closed: canceled"], ["duplicate", "Closed: duplicate"], ["feedback-closed", "Closed: feedback"],
+    ["auto-fixed", "Done"], ["working-as-intended", "Closed: works as designed"], ["declined", "Closed: canceled"], ["duplicate", "Closed: duplicate"], ["feedback-closed", "Closed: feedback"],
   ];
   const choiceOf = (r) => {
     const s = statusKey(r);
@@ -1433,7 +1430,6 @@
       case "backlog": return { status: "backlog", column: "backlog", columnAt: at, approval: null };
       case "todo": return choiceOf(r) === "todo" ? {} : approveFields(r, "");
       case "triaging": return { status: "triaging", column: "inprogress", columnAt: at };
-      case "deployed": return { status: "deployed", column: "deployed", columnAt: at };
       case "auto-fixed": return { status: "auto-fixed", column: "done", columnAt: at };
       case "working-as-intended": return { status: "working-as-intended", columnAt: at };
       case "declined": return cancelFields(r, "declined", "");
@@ -1675,11 +1671,11 @@
   });
   // ---- List or board, remembered on this browser. ----
   let layout = ["board", "triage"].includes(remembered("layout")) ? remembered("layout") : "list";
-  // Hide done: finished reports (Done, Deployed and everything under Closed) out of the way.
+  // Hide done: finished reports (Done and everything under Closed) out of the way.
   let hideDone = remembered("hide-done") === "1";
   $("#fHideDone").checked = hideDone;
   $("#fHideDone").addEventListener("change", (e) => { hideDone = e.target.checked; remember("hide-done", hideDone ? "1" : "0"); resetCaps(); renderBoard(); });
-  const isFinished = (r) => ["done", "deployed", "closed"].includes(columnOf(r));
+  const isFinished = (r) => ["done", "closed"].includes(columnOf(r));
   // An order remembered before the rename was called "impact".
   const rememberedSort = () => { const v = remembered("sort-" + layout); return v === "impact" ? "priority" : v; };
   $("#fSort").value = rememberedSort() || (layout === "list" ? "newest" : "priority");
@@ -1850,7 +1846,7 @@
     return c;
   });
   const TRIAGE_ZONES = [
-    ["backlog", "Backlog"], ["upnext", "To do"], ["inprogress", "In progress"], ["done", "Done"], ["deployed", "Deployed"],
+    ["backlog", "Backlog"], ["upnext", "To do"], ["inprogress", "In progress"], ["done", "Done"],
     ["cancel-declined", "Closed: canceled"], ["close-designed", "Closed: works as designed"], ["cancel-duplicate", "Closed: duplicate"], ["close-feedback", "Closed: feedback"],
   ];
   const zoneOf = (r) => {
@@ -1907,8 +1903,8 @@
     const cols = new Map(COLUMNS.map(([id]) => [id, []]));
     const closed = [];
     for (const r of shown) { const c = columnOf(r); (c === "closed" ? closed : cols.get(c)).push(r); }
-    // Hide done also takes the Done and Deployed columns and the Closed area away.
-    const visible = COLUMNS.filter(([id]) => id !== "reported" && !(hideDone && (id === "done" || id === "deployed")));
+    // Hide done also takes the Done column and the Closed area away.
+    const visible = COLUMNS.filter(([id]) => id !== "reported" && !(hideDone && id === "done"));
     $("#kanban").style.setProperty("--cols", String(visible.length));
     $("#kanban").replaceChildren(...visible.map(([id, name, blurb]) => {
       const list = cols.get(id).sort(sortBy());

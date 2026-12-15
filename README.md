@@ -30,7 +30,7 @@ Open a report to see what the tester wrote, what triage found and its recommenda
 
 The board lays the same reports out as one column per stage. Drag a card to another column to move it:
 
-![The board: Backlog, To Triage, To do, In progress, Done and Deployed columns, each holding its cards](docs/assets/readme-board.jpg)
+![The board: Backlog, To Triage, To do, In progress and Done columns, each holding its cards](docs/assets/readme-board.jpg)
 
 The Triage view is for working through what Claude has triaged: one ticket open on the left with its whole report, and every other status on the right as a bar to drag it onto:
 

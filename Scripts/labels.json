@@ -156,22 +156,6 @@
    "column": "done"
   },
   {
-   "name": "deployed",
-   "color": "1A7F37",
-   "description": "Fixed and live",
-   "group": "status",
-   "board": "Deployed",
-   "agent": false,
-   "boardStatus": [
-    "deployed"
-   ],
-   "closes": "completed",
-   "also": [
-    "auto-fixed"
-   ],
-   "column": "deployed"
-  },
-  {
    "name": "working-as-intended",
    "color": "BFD4F2",
    "description": "Behaving as designed",

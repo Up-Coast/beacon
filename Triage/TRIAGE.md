@@ -18,7 +18,7 @@ Every issue labelled `beacon` goes through these gates **in order**. When a gate
 
 Set the report's status to `triaging` when work on it starts, so the owner's dashboard shows what is being looked at now.
 
-Each report also has a column on the dashboard, `column`, with `columnAt` written beside it whenever it changes. A report waiting on the owner (every gate that stops with a label below, and every feature request, change request and piece of feedback) goes to `todo`. A bug that passes gates 1 to 4 goes to `upnext` when its fix starts. A fix merged by gate 5 goes to `done`. `deployed` is for a fix known to be live. The owner moves reports from `todo` to `upnext` by approving them. Everything in `upnext` is built by [the worker](WORKER.md), through gate 5; the pickup never builds. [The pickup prompt](PICKUP.md) has the exact writes.
+Each report also has a column on the dashboard, `column`, with `columnAt` written beside it whenever it changes. A report waiting on the owner (every gate that stops with a label below, and every feature request, change request and piece of feedback) goes to `todo`. A bug that passes gates 1 to 4 goes to `upnext` when its fix starts. A fix merged by gate 5 goes to `done`. The owner moves reports from `todo` to `upnext` by approving them. Everything in `upnext` is built by [the worker](WORKER.md), through gate 5; the pickup never builds. [The pickup prompt](PICKUP.md) has the exact writes.
 
 1. **Is it complete?** If not: `needs-info`.
 2. **Is it actually a bug?** If not: `working-as-intended`, or `needs-human` when the product did what it should and the person expected something else.
@@ -150,7 +150,7 @@ A ticket that needs a design before it can be built gets the flag `Needs design`
 The list is [`Scripts/labels.json`](../Scripts/labels.json); nothing else may exist on GitHub. In short:
 
 - Set by the app: `beacon`, `type:bug|feature-request|change-request|feedback|feedback-document`, `impact:blocked|slowed|irritating|noticed`, `area:<id>`.
-- Statuses: `backlog`, `todo`, `in-progress`, `triaged`, `auto-fixed`, `deployed`, `working-as-intended`, `declined`, `duplicate`, `feedback-closed`.
+- Statuses: `backlog`, `todo`, `in-progress`, `triaged`, `auto-fixed`, `working-as-intended`, `declined`, `duplicate`, `feedback-closed`.
 - Flags (an agent may set the first six; the last two are the owner's): `needs-human` (Needs your decision), `needs-info` (Needs more info), `cannot-reproduce` (Can't reproduce), `flag:waiting-for-human`, `flag:blocked`, `flag:needs-design`, `flag:needs-pr-approval`, `flag:ask-claude`.
 - There is no severity, no priority label, no hold, no test label and no label for a red default branch. A test submission is closed (`Scripts/beacon-ticket.py status ... declined`), not labelled.
 

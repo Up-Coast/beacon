@@ -64,10 +64,10 @@ The pickup reads the same app list, so it knows each app's repository, folder an
 The **List**, **Board** and **Triage** switch beside the filters changes how the dashboard lays out the reports. The page remembers the choice on this browser. The tabs, counts and filters work the same in both.
 
 - **List**: reports waiting on your decision first, then everything else, newest first or highest priority first.
-- **Board**: one column per stage, left to right: Backlog, To Triage, To do, In progress, Done and Deployed. The board has no Inbox column; Inbox reports show in the List. Within a column, the highest priority comes first (worst impact, then what waits on your decision), then the oldest.
+- **Board**: one column per stage, left to right: Backlog, To Triage, To do, In progress and Done. The board has no Inbox column; Inbox reports show in the List. Within a column, the highest priority comes first (worst impact, then what waits on your decision), then the oldest.
 - **Triage**: for working through what Claude has triaged. [The Triage view](#the-triage-view) says how.
 
-![The dashboard's board layout: the Backlog, To Triage, To do, In progress, Done and Deployed columns, each card with its impact icon, status and a Move to menu](assets/page-kanban.png)
+![The dashboard's board layout: the Backlog, To Triage, To do, In progress and Done columns, each card with its impact icon, status and a Move to menu](assets/page-kanban.png)
 
 | Column | What is in it |
 |---|---|
@@ -77,7 +77,6 @@ The **List**, **Board** and **Triage** switch beside the filters changes how the
 | **To do** | Queued for the next run: bugs triage will fix on its own, and anything you approved. |
 | **In progress** | Being worked on now. |
 | **Done** | Fixed and merged to the main branch. |
-| **Deployed** | The fix is live for the people using the app. |
 
 Closed reports have no column. A report is closed for one of four reasons: works as designed, canceled, duplicate or feedback. They are under **Closed**, below the board, folded away until you open it.
 
@@ -99,7 +98,7 @@ With a mouse, drag the card itself. With a finger, drag it by its grip, the dott
 
 ## Choose an app
 
-The tabs under the heading are **All apps**, then one tab per app in the app list, with its platform: macOS, iOS, Web or Other. The grey number on a tab counts that app's open reports (not Done, Deployed or Closed), and the orange number counts those waiting on your decision. The page remembers the tab you chose on this browser. A link with `?app=<id or name>` and nothing else opens on that app's tab.
+The tabs under the heading are **All apps**, then one tab per app in the app list, with its platform: macOS, iOS, Web or Other. The grey number on a tab counts that app's open reports (not Done or Closed), and the orange number counts those waiting on your decision. The page remembers the tab you chose on this browser. A link with `?app=<id or name>` and nothing else opens on that app's tab.
 
 A report whose app is not in the app list still shows, under a tab with a dashed border named after the app on the report. This happens when an app is removed from the list, or when a report names an app the list never had. That tab offers **Add this app**, which opens the Apps view with the name, id, platform and repository filled in from the report.
 
@@ -124,7 +123,7 @@ The third layout, **Triage**, is for working through what Claude has triaged: re
 
 - **To Triage, on the left.** The To Triage column takes the left 60% of the page. One ticket is open at a time, shown with its whole report and triage's recommendation, outlined in blue. The top ticket is open when the page loads. Click another ticket's title to open it; the first closes, and the page scrolls the new one to the top. The rest are collapsed to a title, its status and the recommendation.
 - **Your changes, on the right.** The editor sits under the last status bar and always applies to the open ticket. A note you are typing is kept while other reports arrive, and starts again when you open a different ticket. Approving and cancelling are statuses, so the Status menu does both.
-- **Status bars, on the right.** Every other status is a bar that shows its count: Backlog and To do on a row each, then In progress, Done and Deployed together, then Closed: canceled, Closed: duplicate and Closed: feedback together. The board's Inbox column is not here.
+- **Status bars, on the right.** Every other status is a bar that shows its count: Backlog and To do on a row each, then In progress and Done together, then Closed: canceled, Closed: duplicate and Closed: feedback together. The board's Inbox column is not here.
 - **Drag a ticket onto a bar** to move it. A small tag with the ticket's title follows the pointer and says where it would land ("Move to Done"), and the bar under the pointer turns blue. Drop it and the bar's count goes up; the next ticket opens. The ticket's **Move to** menu does the same from the keyboard.
 - **Look inside a status.** Click a bar to open it: it shows its five most recently moved tickets, newest first, and **Show 10 more** adds ten at a time. An opened bar takes the whole row. Each ticket is a list row, so opening one shows Your changes inline, as in the List. Several bars can be open at once.
 
@@ -188,7 +187,7 @@ To send it back, write your answer in your note (or comment on the issue). The n
 
 ## Read a row
 
-The list groups reports by the same stages as the board, in the same order: Backlog, Inbox, To Triage, To do, In progress, Done, Deployed, and Closed. A stage with nothing in it is left out. Only a report that truly needs your call has the flag **Needs your decision**. A Done, Deployed or Closed report never counts as waiting on you, whatever flags it still carries.
+The list groups reports by the same stages as the board, in the same order: Backlog, Inbox, To Triage, To do, In progress, Done, and Closed. A stage with nothing in it is left out. Only a report that truly needs your call has the flag **Needs your decision**. A Done or Closed report never counts as waiting on you, whatever flags it still carries.
 
 Each row shows an impact icon, the report's title, its status, and one line with the reference, kind, app and version, who sent it, when, and how many images it has.
 
@@ -257,7 +256,7 @@ Every opened report has **Your changes** (for people who can edit the page): the
 | Impact | Every impact, or one level. |
 | Who sent it | Everyone, **User submitted** (everyone except you: every reporter whose name does not start with abbey or Claude), or one reporter, with how many reports each has sent in the selected app. The numbers follow your other filters, including Hide done, so each is what picking that person would show. A report that came through the website or an app's sheet is listed under the name and address the reporter gave. An issue a Claude session filed is listed as **Claude**: the app's `agentAccounts` names Claude's GitHub account, and `ownerAccounts` names yours, so a session that filed under your sign-in is still shown as Claude. An app that files reports under an account id (so the issue holds no email) can name a lookup on its own system in its `reporterLookup` setting; the board then shows that person's name and address, which never go into the issue. |
 | Order | Newest first, oldest first, highest priority first (worst impact first, then what waits on your decision, then oldest), or **My order**. The list starts on newest first and the board on highest priority first; each remembers the choice on this browser. |
-| Hide done | A switch beside the search box. On, it hides everything finished: the Done and Deployed columns, and everything under Closed (canceled, duplicate, works as designed). The page remembers it on this browser. |
+| Hide done | A switch beside the search box. On, it hides everything finished: the Done column, and everything under Closed (canceled, duplicate, works as designed). The page remembers it on this browser. |
 | Search words | Matches the title, the tester's words, the reporter, the area and the reference. |
 
 A test submission can be hidden: set `hidden` to `true` on its report, and label its issue `test` so the mirror script never brings it back. It stays in the database and is shown nowhere.

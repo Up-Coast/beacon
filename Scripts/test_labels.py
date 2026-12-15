@@ -38,7 +38,7 @@ class TheList(unittest.TestCase):
     def test_exactly_the_allowed_labels(self):
         want = {"beacon", "type:bug", "type:feature-request", "type:change-request", "type:feedback", "type:feedback-document",
                 "impact:blocked", "impact:slowed", "impact:irritating", "impact:noticed",
-                "backlog", "todo", "in-progress", "triaged", "auto-fixed", "deployed", "working-as-intended", "declined",
+                "backlog", "todo", "in-progress", "triaged", "auto-fixed", "working-as-intended", "declined",
                 "duplicate", "feedback-closed",
                 "needs-human", "needs-info", "cannot-reproduce", "flag:waiting-for-human", "flag:blocked",
                 "flag:needs-pr-approval", "flag:ask-claude", "flag:needs-design"}
@@ -80,7 +80,6 @@ class Mapping(unittest.TestCase):
     def test_status_labels(self):
         self.assertEqual(labels.status_labels("todo"), ["todo"])
         self.assertEqual(labels.status_labels("approved"), ["todo"])
-        self.assertEqual(labels.status_labels("deployed"), ["deployed", "auto-fixed"])
         self.assertEqual(labels.status_labels("closed"), ["declined"])
         self.assertEqual(labels.status_labels("filed"), [])
         self.assertEqual(labels.status_labels("expectation-mismatch"), ["triaged", "needs-human"])
@@ -143,9 +142,9 @@ class Command(unittest.TestCase):
     def test_status_change(self):
         add, remove, state, reason = ticket.status_change(["beacon", "todo", "in-progress", "needs-human"], "auto-fixed")
         self.assertEqual((add, remove, state, reason), (["auto-fixed"], ["in-progress", "todo"], "closed", "completed"))
-        add, remove, state, _ = ticket.status_change(["auto-fixed", "deployed"], "triaged")
+        add, remove, state, _ = ticket.status_change(["auto-fixed"], "triaged")
         self.assertEqual((add, state), (["triaged"], "open"))
-        self.assertEqual(remove, ["auto-fixed", "deployed"])
+        self.assertEqual(remove, ["auto-fixed"])
 
     def test_board_document(self):
         doc = ticket.board_document("up-coast-portal", 7, "T", "bug", ["beacon", "type:bug", "todo", "flag:blocked"], "open")

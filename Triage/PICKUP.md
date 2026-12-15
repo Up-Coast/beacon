@@ -43,7 +43,6 @@ THE WORDS. A column and its status share a name. In the order a report moves:
   upnext (To do)          todo (queued by triage), approved (queued by the owner)
   inprogress (In progress) triaging
   done (Done)             auto-fixed
-  deployed (Deployed)     deployed
 and one way out with no column, Closed, which has four reasons: working-as-intended (Closed: works as designed), declined or closed (Closed: canceled), duplicate (Closed: duplicate), feedback-closed (Closed: feedback). All four are closed issues and none is a column.
 Whenever you write a report's column, write columnAt (ISO time) with it. A report with no column is placed by its status.
 

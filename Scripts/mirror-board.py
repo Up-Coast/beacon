@@ -82,7 +82,7 @@ RANK = {"filed": 0, "new": 0, "triaged": 1, "approved": 3, "auto-fixed": 3}  # a
 HELD = {"approved", "todo", "triaging", "declined", "feedback-closed"}
 # Closed is one thing with four reasons (works as designed, canceled, duplicate,
 # feedback); a report in any of these statuses is closed and has no column.
-CLOSED_STATUSES = ("declined", "duplicate", "closed", "feedback-closed", "working-as-intended", "deployed")
+CLOSED_STATUSES = ("declined", "duplicate", "closed", "feedback-closed", "working-as-intended")
 BATCH = 50
 BODY_LIMIT = 6000
 
@@ -537,7 +537,7 @@ def main():
                     change["column"] = column
             elif status and status == cur and column and not cur_column:
                 change["column"] = column
-            elif status is None and column == "done" and cur_column not in ("done", "deployed"):
+            elif status is None and column == "done" and cur_column != "done":
                 change["column"] = column
             if not change:
                 counts["same"] += 1

@@ -32,7 +32,6 @@ A status is a step in a report's life. A column and its status share a name, so 
 | To do | `todo`, `approved` | Queued for the next run. Triage puts a bug it can fix itself here automatically (`todo`); you put anything else here by approving it or dragging it to To do (`approved`). |
 | In progress | `triaging` | A session is working on it now. |
 | Done | `auto-fixed` | Fixed, proven by running the app, and merged. Also an issue a session closed as finished. |
-| Deployed | `deployed` | The fix is live. |
 | Closed: works as designed | `working-as-intended` | The app behaves as designed. The explanation is on the issue, which is closed. |
 | Closed: canceled | `declined`, `closed` | Not doing it. `declined` is you canceling it; `closed` is an issue closed as not planned. |
 | Closed: duplicate | `duplicate` | A copy of another report. A report that names another with `duplicateOf` shows as Closed: duplicate too. |
@@ -73,7 +72,6 @@ The dashboard's board layout puts each report in a column. The report stores it 
 | To do | `upnext` | The pickup, for a bug it will fix on its own. You, by approving. |
 | In progress | `inprogress` | The worker, when it starts the work. |
 | Done | `done` | The worker, when the change is merged to the main branch. |
-| Deployed | `deployed` | You, when the fix is live. The pickup, when it can tell. |
 
 (The ids are older than the names: `todo` is the To Triage column and `upnext` is To do.)
 

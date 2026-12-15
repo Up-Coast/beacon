@@ -19,7 +19,7 @@ a new entry.
 
 Which label each board status and flag means is in Scripts/labels.json, the
 only list of labels Beacon allows (read through Scripts/labels.py). A flag the
-list does not have is ignored: no label is ever made up. Done and Deployed close
+list does not have is ignored: no label is ever made up. Done closes
 the issue as completed; Closed: canceled as not planned; Closed: duplicate as a
 duplicate; the other closed reasons as completed.
 """
