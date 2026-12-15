@@ -109,6 +109,11 @@ final class BeaconAvailability {
     /// Where this copy came from; nil until settled. A report is the
     /// builder's only once this says `.development`.
     private(set) var channel: DistributionChannel?
+    /// How many owner checks are running; the answer is unsettled while any is.
+    private var ownerChecks = 0
+    /// True once the build's channel is known and no owner check is running,
+    /// so `isDeveloperMenuOffered` is the final answer for now.
+    var isSettled: Bool { channel != nil && ownerChecks == 0 }
 
     func resolve(for audience: BeaconAudience, developerMenu: DeveloperMenuConfiguration) async {
         let channel = await DistributionChannel.current()
@@ -126,6 +131,8 @@ final class BeaconAvailability {
     /// build's channel is known.
     func resolveOwner(_ developerMenu: DeveloperMenuConfiguration) async {
         guard let channel, let isOwner = developerMenu.isOwner else { return }
+        ownerChecks += 1
+        defer { ownerChecks -= 1 }
         let owner = await isOwner()
         isDeveloperMenuOffered = channel.offersDeveloperMenu(developerMenu.availability, ownerSignedIn: owner)
     }

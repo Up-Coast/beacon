@@ -1,8 +1,16 @@
 # Changelog
 
-*Last updated: 2026-12-06*
+*Last updated: 2026-12-14*
 
 Each entry is the text of that version's GitHub release.
+
+## 0.19.0
+
+An app can wait for the owner check before showing a paywall.
+
+### Added
+
+- **`Beacon.isDeveloperAccessSettled`.** True once Beacon knows whether the Developer menu is offered: the build's channel is known and no `isOwner` check is running. Until then `developerEntitlementOverride` is nil only because the answer has not arrived, so wait for it before showing a paywall or a subscription gate. Otherwise the builder's own account sees the paywall for a moment in TestFlight and App Store builds.
 
 ## 0.18.0
 

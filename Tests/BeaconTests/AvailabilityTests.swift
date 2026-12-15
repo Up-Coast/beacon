@@ -65,4 +65,24 @@ struct AvailabilityTests {
     }
 }
 
-private final class Marker {}
+private final class Marker {
+    /// Criterion: while the owner check is still answering, Beacon says it
+    /// has not settled, so an app does not show its paywall to the builder's
+    /// own account for a moment before the answer arrives.
+    @MainActor @Test func accessIsUnsettledUntilTheOwnerCheckAnswers() async {
+        let availability = BeaconAvailability()
+        let gate = AsyncStream<Void>.makeStream()
+        let menu = DeveloperMenuConfiguration(isOwner: {
+            for await _ in gate.stream { break }
+            return true
+        })
+        #expect(!availability.isSettled)
+        let running = Task { await availability.resolve(for: .testBuilds, developerMenu: menu) }
+        while availability.channel == nil { await Task.yield() }
+        #expect(!availability.isSettled)
+        gate.continuation.yield()
+        await running.value
+        #expect(availability.isSettled)
+        #expect(availability.isDeveloperMenuOffered)
+    }
+}

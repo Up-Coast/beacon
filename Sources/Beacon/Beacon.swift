@@ -94,6 +94,16 @@ public enum Beacon {
         isConfigured && BeaconAvailability.shared.isDeveloperMenuOffered
     }
 
+    /// True once Beacon knows whether the Developer menu is offered: the
+    /// build's channel is known and no `developerMenu.isOwner` check is
+    /// running. Wait for it before taking anything away on the strength of
+    /// `developerEntitlementOverride` being nil (a paywall or a subscription
+    /// gate), or the builder's own account sees it for a moment before the
+    /// owner check answers. True when Beacon is not configured.
+    public static var isDeveloperAccessSettled: Bool {
+        !isConfigured || BeaconAvailability.shared.isSettled
+    }
+
     /// Asks the host's `developerMenu.isOwner` again. Call it after a sign-in
     /// or a sign-out, so the menu appears for the builder's own account and
     /// goes when they leave.
