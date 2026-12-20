@@ -1,8 +1,16 @@
 # Changelog
 
-*Last updated: 2026-12-14*
+*Last updated: 2026-12-20*
 
 Each entry is the text of that version's GitHub release.
+
+## 0.20.0
+
+An app with no server can mark the builder's account in CloudKit.
+
+### Added
+
+- **`ICloudOwnerCheck`.** A ready-made `isOwner` for an app with no server of its own. Pass your CloudKit container (`isOwner: ICloudOwnerCheck(containerIdentifier: "iCloud.com.example.app").isOwner`) and Beacon reads the iCloud account on the device and looks for it on an `AppOwner` record named `owner` in the container's public database. `ICloudOwnerCheck.userRecordName(containerIdentifier:)` gives the account's ID for your build details, so you can copy it onto the record. See "The owner's account" in the options page.
 
 ## 0.19.0
 

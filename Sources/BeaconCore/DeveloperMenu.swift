@@ -90,7 +90,7 @@ public struct DeveloperMenuConfiguration: Sendable {
     /// it answers true the menu is offered in every build, TestFlight and
     /// the App Store included, and the plan picked in it is in force there
     /// too. The host decides how it knows (a mark its server keeps on the
-    /// account). Asked at launch and whenever the host calls
+    /// account, or `ICloudOwnerCheck` for an app with no server). Asked at launch and whenever the host calls
     /// `Beacon.refreshDeveloperMenuOwner()`. `.never` still means never.
     public var isOwner: (@Sendable () async -> Bool)?
     /// Puts the app back to the start of onboarding.

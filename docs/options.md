@@ -1,6 +1,6 @@
 # Options
 
-*Last updated: 2026-12-06*
+*Last updated: 2026-12-20*
 
 Every setting Beacon reads, and where it is set.
 
@@ -429,6 +429,30 @@ Report a problem opens the usual report sheet, with the screenshot, the log and 
 `.automatic` offers the menu in builds you run from Xcode or install straight from the Mac. Set `isOwner` to offer it to your own account in every other build too, TestFlight and the App Store included.
 
 `isOwner` is your closure. It answers true when the account signed in to the app is yours. Keep the mark on your server (for example a custom claim on the account) and never in the app, so no other account can set it.
+
+An app with no server of its own can use `ICloudOwnerCheck`, which keeps the mark in the app's CloudKit public database:
+
+```swift
+DeveloperMenuConfiguration(
+    isOwner: ICloudOwnerCheck(containerIdentifier: "iCloud.com.example.app").isOwner)
+```
+
+It reads the CloudKit user record name of the iCloud account on the device and answers true when that name is on the mark. Any failure (no iCloud account, no network, no record) answers false.
+
+To set it up:
+
+1. Give the app the CloudKit service and the container in its iCloud entitlements.
+2. In CloudKit Console, in the container's public database, create a record type `AppOwner` with a String List field `userRecordNames`.
+3. Create one `AppOwner` record with the record name `owner`, and put your user record name in `userRecordNames`. Do this in both the Development and Production environments: Xcode builds read Development, TestFlight and the App Store read Production.
+
+To find your user record name, add it to the build details:
+
+```swift
+hostNotes: { [SettingEntry(name: "iCloud user ID",
+                           value: ICloudOwnerCheck.userRecordName(containerIdentifier: "iCloud.com.example.app") ?? "none")] }
+```
+
+It shows once the check has run this launch. Open the Developer menu in a build run from Xcode, or send a report, and copy it from there.
 
 Beacon asks at launch. Call `Beacon.refreshDeveloperMenuOwner()` after a sign-in or a sign-out.
 
