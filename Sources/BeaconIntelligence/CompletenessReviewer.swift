@@ -186,7 +186,7 @@ public struct OnDeviceCompletenessReviewer: CompletenessReviewing {
             lines.append("KIND: feedback document")
             lines.append("NOTE: \(document.note.isEmpty ? "(none)" : document.note)")
         }
-        if let impact = report.impact { lines.append("HOW MUCH IT AFFECTS THEM: \(impact.question)") }
+        lines.append("HOW MUCH IT AFFECTS THEM: \(report.impact.question)")
         if report.attachments.isEmpty {
             lines.append("ATTACHMENTS: none")
         } else {

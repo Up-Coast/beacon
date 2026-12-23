@@ -1,6 +1,6 @@
 # Developer guide
 
-*Last updated: 2026-12-02*
+*Last updated: 2026-12-22*
 
 The technical reference for changing Beacon itself: the Swift package, the page, the pickup and the workflows. To add Beacon to an app, read [the options reference](../docs/options.md) and [GitHub setup](../docs/setup-github.md) instead. What Beacon collects is in [What is collected](../docs/what-is-collected.md), and testers have [their own page](../docs/for-testers.md). What is proven and what is not is in [STATUS.md](STATUS.md).
 
@@ -15,7 +15,7 @@ Beacon has two ways into one queue of reports. The **page** is a web form publis
 | `BeaconIntelligence` | The on-device completeness check on Foundation Models | `Sources/BeaconIntelligence` |
 | `BeaconCapture` | Screenshots, screen recording, frames from video, picked photos and videos | `Sources/BeaconCapture` |
 | `BeaconGitHub` | `GitHubClient`, device flow, keychain token store, the four transports | `Sources/BeaconGitHub` |
-| `BeaconUI` | `BeaconSheet`, `FormSteps`, `FeedbackSession`, `BeaconFeedbackForm`, `BeaconWalkthrough` | `Sources/BeaconUI` |
+| `BeaconUI` | `BeaconSheet`, `FormSteps`, `FeedbackSession`, `FeedbackEmailPresenter`, `BeaconWalkthrough` | `Sources/BeaconUI` |
 | `Beacon` | What a host imports: `Beacon.configure`, the view modifiers, `BeaconReportButton`, `BeaconInboxButton` | `Sources/Beacon` |
 | `beacon-index` | CLI that writes the app map, `BeaconIndex.json` | `Sources/beacon-index` |
 | The page | Tester form and the board, in one file | `Inbox/index.html` |

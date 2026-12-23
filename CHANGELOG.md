@@ -4,6 +4,29 @@
 
 Each entry is the text of that version's GitHub release.
 
+## 0.22.0
+
+Feedback from an app's own button is now an email the person sends, not a ticket.
+
+### Added
+
+- **`feedbackEmailAddress` on `BeaconConfiguration`.** The address feedback email goes to. An app whose users only need to tell you something can take it in a mailbox, with no relay, no token and no ticket.
+- **`FeedbackEmail`.** The draft: your address, a subject naming the app, and one line with the app's version and build, the device model and the system version.
+
+### Changed
+
+- **`.beaconFeedbackSheet(isPresented:)` opens an email.** It opens Apple Mail's compose sheet where the device has an account in Mail, and otherwise the app that handles `mailto:` links. A device with no mail app shows the address to copy. It no longer sends through your `transport`.
+- **`FeedbackReport.impact` is not optional again.** Every report asks how much it affects the person.
+
+### Removed
+
+- **`BeaconFeedbackForm` and `FeedbackSession.sendFeedback(_:)`.** The one-screen form that filed a feedback ticket is gone. The report sheet still files feedback as a ticket.
+- **`FeedbackFormNotice`.** No form shows it.
+
+### Upgrading
+
+Raise the Beacon version. If you call `.beaconFeedbackSheet(isPresented:)`, pass `feedbackEmailAddress` to `BeaconConfiguration`. Remove any use of `BeaconFeedbackForm`. See [Feedback by email](https://github.com/Up-Coast/beacon/blob/main/docs/options.md#feedback-by-email).
+
 ## 0.21.0
 
 An app can offer a one-screen feedback form without the report flow.

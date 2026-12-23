@@ -74,6 +74,7 @@ Pass it to `Beacon.configure(_:gitHubAccount:audience:)` once at launch, before 
 | `opensReportOnShake` | `Bool` | `true` on iOS | Whether shaking the phone opens the report sheet. Ignored on macOS, which has nothing to shake. |
 | `buildsBuilderReportsImmediately` | `Bool` | `true` | Whether a report from your own development build is filed straight into To do (`todo`) and built straight away. See [Reports from the builder](#reports-from-the-builder). |
 | `developerMenu` | `DeveloperMenuConfiguration` | empty, `.automatic` | What the Developer menu holds and which builds offer it. See [The Developer menu](#the-developer-menu). |
+| `feedbackEmailAddress` | `String?` | `nil` | The address feedback email goes to. See [Feedback by email](#feedback-by-email). |
 | `privateDelivery` | `PrivateDelivery?` | `nil` | Sends sealed details privately, away from GitHub, when the app calls `Beacon.sendPrivately`. Off unless set. See [`PrivateDelivery`](#privatedelivery). |
 | `floatingButtonBottomOffset` | `Double` | `0` | How many points higher than its usual spot the floating button sits, so it clears a bar along the bottom of the app's window or screen. A negative value counts as `0`. |
 
@@ -344,21 +345,24 @@ When you pass a `GitHubAccount`, the sheet also offers "Sign in with GitHub inst
 
 On a device where Apple Intelligence is available, the sheet reads the report on the device before sending and may ask up to three questions. There is no setting for it.
 
-## The feedback form
+## Feedback by email
 
-One screen: a text box and **Send**. Use it when your app's users should be able to tell you something without the report flow. There is no kind to pick, nothing to attach and no review step.
+A button of yours opens an email to your address, for an app whose users should be able to tell you something without the report flow. The person writes it and sends it from their own mail account.
 
-| API | What it does |
-|---|---|
-| `.beaconFeedbackSheet(isPresented:)` | Presents the form from your own button. |
-| `BeaconFeedbackForm(configuration:)` | The form itself, for an app that presents it another way. |
+1. Pass `feedbackEmailAddress` to `BeaconConfiguration`.
+2. Put `.beaconFeedbackSheet(isPresented:)` on the view that holds your button.
 
-- **Who sees it.** Your button decides. The `audience` passed to `Beacon.configure` does not apply, so an app can offer the form to everyone and the report flow to nobody.
-- **Where it goes.** Through the `transport` in your `BeaconConfiguration`, as a report of kind `feedback`.
-- **What it carries.** See [What is collected](what-is-collected.md#the-feedback-form).
-- **When sending fails.** The form says so and keeps the message in the box. Pressing **Send** tries again.
+```swift
+Button("Send feedback") { sendingFeedback = true }
+    .beaconFeedbackSheet(isPresented: $sendingFeedback)
+```
 
-To offer only the form, add no report button, leave out `.beaconWalkthroughOnFirstRun()`, and pass `showsFloatingButton: false` and `opensReportOnShake: false`.
+- **What opens.** On iPhone and iPad with an account in Apple Mail, Mail's compose sheet opens over your app. On any other device the draft opens in the app that handles `mailto:` links. A device with no mail app shows the address with a **Copy address** button.
+- **What the draft holds.** Your address, the subject "*App name* feedback", and one line at the foot with the app's version and build, the device model and the system version. See [What is collected](what-is-collected.md#feedback-by-email).
+- **Who sees it.** Your button decides. The `audience` passed to `Beacon.configure` does not apply, so an app can take feedback from everyone and offer the report flow to nobody.
+- **Where it goes.** To the mailbox behind your address. It does not use your `transport` and files no ticket.
+
+To offer only feedback by email, add no report button, leave out `.beaconWalkthroughOnFirstRun()`, and pass `showsFloatingButton: false` and `opensReportOnShake: false`.
 
 ## Reports from the builder
 

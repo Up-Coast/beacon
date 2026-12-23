@@ -2,7 +2,7 @@
 
 # Beacon
 
-*Last updated: 2026-12-06*
+*Last updated: 2026-12-22*
 
 Beacon is bug, feature-request and feedback reporting for macOS 26 and iOS 26 apps, and for websites. A tester presses a button in your app, and the report arrives with the app version, build, device and, from the in-app sheet, the app's log, screenshots and a screen recording. A Claude session then works each report by a written triage policy: it reproduces it, fixes what is small, and explains the rest.
 
@@ -73,7 +73,7 @@ On iOS, shaking the phone opens the report sheet. On macOS, a Beacon button floa
 BeaconReportButton()
 ```
 
-To offer a one-screen feedback form (a text box and **Send**) with or without the report sheet, put `.beaconFeedbackSheet(isPresented:)` on your own button. See [The feedback form](docs/options.md#the-feedback-form).
+To take feedback by email with or without the report sheet, set `feedbackEmailAddress` and put `.beaconFeedbackSheet(isPresented:)` on your own button. It opens a draft to that address in the person's own mail. See [Feedback by email](https://github.com/Up-Coast/beacon/blob/main/docs/options.md#feedback-by-email).
 
 ```bash
 swift run beacon-index --source . --output Resources/BeaconIndex.json --app-name Harbour

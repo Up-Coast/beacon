@@ -198,15 +198,15 @@ Beacon deletes nothing.
 - **Sheet reports** stay in the saved copy on the tester's device until someone deletes it. The issue follows the repository's own rules.
 - **Consent records** stay in the app's `UserDefaults`, or in the app's `consentStore`.
 
-## The feedback form
+## Feedback by email
 
-The one-screen feedback form sends less than a report:
+Feedback by email is an email the person sends from their own mail account. Beacon writes the draft and sends nothing itself.
 
-- The message the person typed, after the same sweep for passwords and keys that a report gets.
-- The app's name, version, build and commit.
-- The device's model and system version, and its language, time zone, appearance and text size.
-- The account or install it came from, as your app's `currentReporter` gives it.
+The draft holds:
 
-It never sends the app's log, your `settings`, your `hostNotes`, a file listing, a screenshot, a recording or a file.
+- Your address and the subject "*App name* feedback".
+- One line at the foot: the app's name, version and build, the device model and the system version.
 
-The person is not asked how much it affects them, so the ticket has no impact label and no "How much this affects them" section. They are not shown the full notice, so no acceptance is recorded. The ticket's `consent_version` is `feedback-form.1`, the version of the line shown under the box.
+The person can read and delete that line before sending. The email also carries what any email carries: their own address and name, as their mail account sends them.
+
+Beacon adds no log, settings, host notes, file listing, screenshot, recording, account id or install id. Nothing is saved on the device and no ticket is filed.

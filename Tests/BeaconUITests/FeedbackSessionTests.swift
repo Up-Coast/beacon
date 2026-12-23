@@ -4,7 +4,6 @@
 import Testing
 import Foundation
 import BeaconCore
-import BeaconDiagnostics
 @testable import BeaconGitHub
 @testable import BeaconUI
 
@@ -243,109 +242,5 @@ struct DropSessionTests {
         let refusal = session.addFiles([big, small])
         #expect(refusal?.contains("big.pdf") == true)
         #expect(session.attachments.map(\.filename) == ["small.txt"])
-    }
-}
-
-/// Keeps what was submitted, and refuses when told to.
-private final class RecordingTransport: ReportTransport, @unchecked Sendable {
-    struct Unreachable: Error {}
-    var submissions: [ReportSubmission] = []
-    var refuses = false
-    var destinationDescription: String { "a recording" }
-    func submit(_ submission: ReportSubmission) async throws -> SubmissionReceipt {
-        if refuses { throw Unreachable() }
-        submissions.append(submission)
-        return SubmissionReceipt(summary: "ok")
-    }
-}
-
-@MainActor
-@Suite("The one-screen feedback form")
-struct FeedbackFormSessionTests {
-    private let transport = RecordingTransport()
-    private let consent = Memory()
-
-    private func makeFormSession() -> FeedbackSession {
-        let archive = FileManager.default.temporaryDirectory
-            .appendingPathComponent("beacon-ui-tests-\(UUID().uuidString)")
-        return FeedbackSession(configuration: BeaconConfiguration(
-            app: AppIdentity(name: "Test", bundleIdentifier: "test.app", version: "1", build: "2"),
-            organizationName: "the team",
-            currentReporter: { .anonymous(deviceID: "abc") },
-            transport: transport,
-            settings: { [SettingEntry(name: "theme", value: "dark")] },
-            consentStore: consent,
-            identityStore: makeStore(),
-            reportArchiveDirectory: archive))
-    }
-
-    /// Criterion: Send files the message as feedback, with the app and build and without the log or settings.
-    @Test func sendFilesTheMessageAsFeedbackWithoutTheLogOrSettings() async {
-        let session = makeFormSession()
-        BeaconLog.shared.info("a line that must not travel", category: "test")
-        await session.sendFeedback("  I love the weekly view, thank you.  ")
-
-        let sent = transport.submissions.first?.report
-        #expect(transport.submissions.count == 1)
-        #expect(sent?.body == .feedback(FeedbackBody(message: "I love the weekly view, thank you.")))
-        #expect(sent?.context.app.build == "2")
-        #expect(sent?.context.log.isEmpty == true)
-        #expect(sent?.context.settings.isEmpty == true)
-        #expect(sent?.context.environment.memoryGB == nil)
-        #expect(sent?.context.environment.freeDiskGB == nil)
-        #expect(sent?.context.environment.deviceModel.isEmpty == false)
-        #expect(sent?.attachments.isEmpty == true)
-        #expect(sent?.impact == nil)
-        #expect(sent?.consentVersion == FeedbackFormNotice.version)
-        #expect(session.step == .done)
-        #expect(session.receipt?.isFiled == true)
-    }
-
-    /// Criterion: a message that says too little is not sent, and the form has a sentence to show.
-    @Test func aMessageThatSaysTooLittleIsNotSent() async {
-        let session = makeFormSession()
-        await session.sendFeedback(" ok ")
-        #expect(transport.submissions.isEmpty)
-        #expect(session.blockingIssues.first?.field == .message)
-        #expect(session.step != .done)
-    }
-
-    /// Criterion: when sending fails the form is told it was not filed, and sending again works.
-    @Test func aFailedSendIsNotReportedAsSentAndCanBeTriedAgain() async {
-        let session = makeFormSession()
-        transport.refuses = true
-        await session.sendFeedback("The planner is slow to open today.")
-        #expect(session.step == .done)
-        #expect(session.receipt?.isFiled == false)
-
-        transport.refuses = false
-        await session.sendFeedback("The planner is slow to open today.")
-        #expect(session.receipt?.isFiled == true)
-        #expect(transport.submissions.count == 1)
-    }
-
-    /// Criterion: sending feedback does not record that the person accepted the full notice.
-    @Test func sendingFeedbackDoesNotRecordAcceptanceOfTheNotice() async {
-        let session = makeFormSession()
-        await session.sendFeedback("Please add a dark icon option.")
-        #expect(consent.records.isEmpty)
-    }
-
-    /// Criterion: the line under the box names who receives the message.
-    @Test func theLineUnderTheBoxNamesWhoReceivesIt() {
-        #expect(FeedbackFormNotice.text(organization: "the Example team").contains("the Example team"))
-    }
-
-    /// Criterion: the ticket states no impact and no on-device model, because the person was asked neither.
-    @Test func theTicketStatesNoImpactTheyNeverChose() async throws {
-        let session = makeFormSession()
-        await session.sendFeedback("The planner is slow to open today.")
-        let report = try #require(transport.submissions.first?.report)
-        let issue = IssueRenderer.render(report, index: nil)
-        #expect(issue.labels == ["beacon", "type:feedback"])
-        #expect(!issue.body.contains("How much this affects them"))
-        #expect(!issue.body.contains("On-device model"))
-        #expect(issue.body.contains("The planner is slow to open today."))
-        #expect(issue.body.contains("\"impact\" : \"\"") || issue.body.contains("\"impact\": \"\""))
     }
 }

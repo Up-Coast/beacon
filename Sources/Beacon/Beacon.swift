@@ -207,16 +207,15 @@ public extension View {
         }
     }
 
-    /// Present the one-screen feedback form: a text box and Send.
+    /// Open a feedback email from your own button.
     ///
     ///     .beaconFeedbackSheet(isPresented: $sendingFeedback)
     ///
-    /// The host decides where its button goes and who sees it. `audience` does not apply: an app can offer this
-    /// to everyone while offering the report flow to nobody.
+    /// The draft is addressed to `feedbackEmailAddress`, with the app named in the subject and one line at
+    /// the foot saying which version and device it came from. The person writes and sends it from their
+    /// own mail. The host decides where its button goes and who sees it: `audience` does not apply.
     func beaconFeedbackSheet(isPresented: Binding<Bool>) -> some View {
-        sheet(isPresented: isPresented) {
-            BeaconFeedbackForm(configuration: Beacon.configuration)
-        }
+        modifier(FeedbackEmailPresenter(isPresented: isPresented, configuration: Beacon.configuration))
     }
 
     /// Show the walkthrough card over this view, and remember that it was

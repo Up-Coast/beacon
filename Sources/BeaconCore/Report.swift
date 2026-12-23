@@ -270,9 +270,7 @@ public struct FeedbackReport: Codable, Sendable, Equatable, Identifiable {
     /// A one-line summary. Left blank, the renderer derives one.
     public var title: String
     public var body: ReportBody
-    /// How much it affects them, as they answered. Nil when they were not
-    /// asked (the one-screen feedback form): the issue then states none.
-    public var impact: Impact?
+    public var impact: Impact
     /// The part of the app, from the index. Bugs get this from where they
     /// said they saw it; features from the picker.
     public var areaID: String?
@@ -297,7 +295,7 @@ public struct FeedbackReport: Codable, Sendable, Equatable, Identifiable {
                 reporter: Reporter,
                 title: String = "",
                 body: ReportBody,
-                impact: Impact? = .slowed,
+                impact: Impact = .slowed,
                 areaID: String? = nil,
                 attachments: [Attachment] = [],
                 context: ReportContext = ReportContext(),

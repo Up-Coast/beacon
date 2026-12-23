@@ -150,6 +150,10 @@ public struct BeaconConfiguration: Sendable {
     /// `BeaconDeveloperMenu`.
     public var developerMenu: DeveloperMenuConfiguration
 
+    /// Where feedback email goes. Set it to offer `.beaconFeedbackSheet(isPresented:)`, which opens a draft
+    /// to this address in the person's own mail. Nil when the app does not take feedback by email.
+    public var feedbackEmailAddress: String?
+
     public init(app: AppIdentity,
                 organizationName: String,
                 currentReporter: @escaping @Sendable () -> Reporter?,
@@ -170,7 +174,8 @@ public struct BeaconConfiguration: Sendable {
                 privateDelivery: PrivateDelivery? = nil,
                 opensReportOnShake: Bool = BeaconConfiguration.defaultOpensReportOnShake,
                 buildsBuilderReportsImmediately: Bool = true,
-                developerMenu: DeveloperMenuConfiguration = DeveloperMenuConfiguration()) {
+                developerMenu: DeveloperMenuConfiguration = DeveloperMenuConfiguration(),
+                feedbackEmailAddress: String? = nil) {
         self.app = app
         self.organizationName = organizationName
         self.currentReporter = currentReporter
@@ -191,6 +196,7 @@ public struct BeaconConfiguration: Sendable {
         self.opensReportOnShake = opensReportOnShake
         self.buildsBuilderReportsImmediately = buildsBuilderReportsImmediately
         self.developerMenu = developerMenu
+        self.feedbackEmailAddress = feedbackEmailAddress
         self.reportArchiveDirectory = reportArchiveDirectory
             ?? BeaconConfiguration.defaultArchiveDirectory(appName: app.name)
     }
