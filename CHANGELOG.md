@@ -4,6 +4,12 @@
 
 Each entry is the text of that version's GitHub release.
 
+## Unreleased
+
+### Fixed
+
+- **`beacon-index` writes a generic view's name whole.** A view with a generic clause, such as `FilterChip<Content: View>: View`, went into the app map as `FilterChip<Content`. The map now holds `FilterChip`.
+
 ## 0.23.0
 
 An app that has no report flow can take Report a problem out of its Developer menu.

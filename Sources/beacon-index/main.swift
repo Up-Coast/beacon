@@ -164,7 +164,10 @@ func declaredViewType(in line: String) -> String? {
     let keywords = ["struct ", "final class ", "class ", "public struct ",
                     "public final class ", "public class "]
     guard let keyword = keywords.first(where: { line.hasPrefix($0) }) else { return nil }
-    let rest = line.dropFirst(keyword.count)
+    let declaration = line.dropFirst(keyword.count)
+    // A generic clause (`Chip<Content: View>: View`) has colons of its own. The name ends where the
+    // clause starts, and the conformances are read from what follows its closing bracket.
+    let rest = withoutGenericClause(declaration)
     guard let colon = rest.firstIndex(of: ":") else { return nil }
     let name = rest[..<colon].trimmingCharacters(in: .whitespaces)
     guard !name.isEmpty, !name.contains(" ") else { return nil }
@@ -176,6 +179,24 @@ func declaredViewType(in line: String) -> String? {
         .map { $0.trimmingCharacters(in: .whitespaces) }
     guard parts.contains(where: { markers.contains($0) }) else { return nil }
     return name
+}
+
+/// The declaration with a generic clause straight after the type's name taken out:
+/// `Chip<Content: View>: View {` → `Chip: View {`. A declaration with no such clause comes back as it is.
+func withoutGenericClause(_ declaration: Substring) -> String {
+    guard let open = declaration.firstIndex(of: "<"),
+          declaration[..<open].allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }) else {
+        return String(declaration)
+    }
+    var depth = 0
+    for index in declaration[open...].indices {
+        if declaration[index] == "<" { depth += 1 }
+        if declaration[index] == ">" { depth -= 1 }
+        if depth == 0 {
+            return String(declaration[..<open]) + String(declaration[declaration.index(after: index)...])
+        }
+    }
+    return String(declaration)
 }
 
 /// `ProjectSettingsView` → "Project Settings". Good enough to recognise on
