@@ -108,6 +108,9 @@ public struct DeveloperMenuConfiguration: Sendable {
     /// Erases the host's data, back to a fresh install. Beacon clears its own
     /// remembered settings after it.
     public var resetToFreshInstall: (@Sendable () async throws -> Void)?
+    /// Whether the menu has Report a problem, which opens the report sheet. On by default. Turn it off in an app
+    /// that offers the report flow nowhere else, so the menu does not open a sheet whose reports go nowhere.
+    public var offersReport: Bool
 
     public init(availability: DeveloperMenuAvailability = .automatic,
                 isOwner: (@Sendable () async -> Bool)? = nil,
@@ -116,7 +119,8 @@ public struct DeveloperMenuConfiguration: Sendable {
                 healthChecks: [DeveloperHealthCheck] = [],
                 actions: [DeveloperAction] = [],
                 resetErases: String = "everything this app keeps on this device",
-                resetToFreshInstall: (@Sendable () async throws -> Void)? = nil) {
+                resetToFreshInstall: (@Sendable () async throws -> Void)? = nil,
+                offersReport: Bool = true) {
         self.availability = availability
         self.isOwner = isOwner
         self.runOnboardingAgain = runOnboardingAgain
@@ -125,6 +129,7 @@ public struct DeveloperMenuConfiguration: Sendable {
         self.actions = actions
         self.resetErases = resetErases
         self.resetToFreshInstall = resetToFreshInstall
+        self.offersReport = offersReport
     }
 }
 

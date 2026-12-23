@@ -362,7 +362,7 @@ Button("Send feedback") { sendingFeedback = true }
 - **Who sees it.** Your button decides. The `audience` passed to `Beacon.configure` does not apply, so an app can take feedback from everyone and offer the report flow to nobody.
 - **Where it goes.** To the mailbox behind your address. It does not use your `transport` and files no ticket.
 
-To offer only feedback by email, add no report button, leave out `.beaconWalkthroughOnFirstRun()`, and pass `showsFloatingButton: false` and `opensReportOnShake: false`.
+To offer only feedback by email, add no report button, leave out `.beaconWalkthroughOnFirstRun()`, and pass `showsFloatingButton: false` and `opensReportOnShake: false`. If you show the Developer menu, also pass `offersReport: false` in its `DeveloperMenuConfiguration`.
 
 ## Reports from the builder
 
@@ -437,8 +437,9 @@ NavigationStack {
 | `actions` | `[DeveloperAction]` | `[]` | Named rows under Actions. Each runs only when tapped. |
 | `resetErases` | `String` | `everything this app keeps on this device` | What the reset erases, named in its confirmation. |
 | `resetToFreshInstall` | `(() async throws -> Void)?` | `nil` | Shows Reset to a fresh install. |
+| `offersReport` | `Bool` | `true` | Shows Report a problem. Pass `false` in an app that offers the report flow nowhere else. |
 
-A part you leave out is not shown. Build details and Report a problem are always there.
+A part you leave out is not shown. Build details is always there, and so is Report a problem unless you pass `offersReport: false`.
 
 Build details shows the version, the commit and your `hostNotes` rows, read-only and copyable. Every report carries the same rows, so you put them in `hostNotes` once.
 

@@ -28,10 +28,13 @@ public struct FeedbackEmail: Sendable, Equatable {
     }
 
     /// The line at the foot of the draft: the app with its version and build, the device and the system.
-    /// Parts the host did not supply are left out.
+    /// Parts the host did not supply are left out. The system's own wording, "Version 26.1 (Build 23B85)",
+    /// loses its first word so the line reads "iOS 26.1 (Build 23B85)".
     static func sourceLine(app: AppIdentity, environment: EnvironmentSnapshot) -> String {
         let version = app.build.isEmpty ? app.version : "\(app.version) (\(app.build))"
-        let system = "\(environment.operatingSystem) \(environment.osVersion)"
+        let systemVersion = environment.osVersion.hasPrefix("Version ")
+            ? String(environment.osVersion.dropFirst("Version ".count)) : environment.osVersion
+        let system = "\(environment.operatingSystem) \(systemVersion)"
         return ["\(app.name) \(version)", environment.deviceModel, system]
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }

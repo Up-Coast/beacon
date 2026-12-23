@@ -97,6 +97,12 @@ struct ReportWayInDefaultsTests {
         #expect(await ran.count == 1)
         #expect(DeveloperMenuConfiguration().actions.isEmpty)
     }
+
+    /// Criterion: the menu has Report a problem unless the host turns it off.
+    @Test func reportAProblemIsOnUnlessTheHostTurnsItOff() {
+        #expect(DeveloperMenuConfiguration().offersReport)
+        #expect(!DeveloperMenuConfiguration(offersReport: false).offersReport)
+    }
 }
 
 /// Counts calls from a sendable closure.

@@ -48,9 +48,11 @@ public struct BeaconDeveloperMenu: View {
             buildDetailsSection
             if !menu.healthChecks.isEmpty { healthSection }
             if !menu.actions.isEmpty { actionsSection }
-            Section {
-                Button("Report a problem") { reporting = true }
-                    .beaconReportSheet(isPresented: $reporting)
+            if menu.offersReport {
+                Section {
+                    Button("Report a problem") { reporting = true }
+                        .beaconReportSheet(isPresented: $reporting)
+                }
             }
             if menu.resetToFreshInstall != nil { resetSection }
         }

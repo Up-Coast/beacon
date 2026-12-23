@@ -4,6 +4,22 @@
 
 Each entry is the text of that version's GitHub release.
 
+## 0.23.0
+
+An app that has no report flow can take Report a problem out of its Developer menu.
+
+### Added
+
+- **`offersReport` on `DeveloperMenuConfiguration`.** The Developer menu always had a Report a problem row, so an app that removed every other way into the report sheet still had one. Pass `offersReport: false` to leave the row out. It is `true` by default.
+
+### Fixed
+
+- **The feedback email's device line reads "iOS 26.1 (Build 23B85)".** It read "iOS Version 26.1 (Build 23B85)", because the system's own wording starts with the word Version.
+
+### Upgrading
+
+Raise the Beacon version. No other changes are needed.
+
 ## 0.22.0
 
 Feedback from an app's own button is now an email the person sends, not a ticket.

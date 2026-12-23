@@ -39,6 +39,14 @@ struct FeedbackEmailTests {
                               environment: EnvironmentSnapshot()).subject == "Feedback")
     }
 
+    @Test("The system version reads as a version, in the wording a device reports it")
+    func theSystemVersionLosesItsLabel() {
+        let phone = EnvironmentSnapshot(operatingSystem: "iOS", osVersion: "Version 26.1 (Build 23B85)",
+                                        deviceModel: "iPhone17,1")
+        let email = FeedbackEmail(recipient: "harbour@example.com", app: app, environment: phone)
+        #expect(email.body.hasSuffix("Harbour 1.4 (212), iPhone17,1, iOS 26.1 (Build 23B85)"))
+    }
+
     @Test("The mailto link carries the address, the subject and the draft")
     func theLinkCarriesTheDraft() throws {
         let email = FeedbackEmail(recipient: "harbour@example.com", app: app, environment: device)
