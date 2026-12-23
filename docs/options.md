@@ -1,6 +1,6 @@
 # Options
 
-*Last updated: 2026-12-20*
+*Last updated: 2026-12-22*
 
 Every setting Beacon reads, and where it is set.
 
@@ -343,6 +343,22 @@ The name, the email and the checkbox are saved on the device the first time and 
 When you pass a `GitHubAccount`, the sheet also offers "Sign in with GitHub instead", which files as that account with the name and email GitHub returns. Without one, GitHub is never mentioned.
 
 On a device where Apple Intelligence is available, the sheet reads the report on the device before sending and may ask up to three questions. There is no setting for it.
+
+## The feedback form
+
+One screen: a text box and **Send**. Use it when your app's users should be able to tell you something without the report flow. There is no kind to pick, nothing to attach and no review step.
+
+| API | What it does |
+|---|---|
+| `.beaconFeedbackSheet(isPresented:)` | Presents the form from your own button. |
+| `BeaconFeedbackForm(configuration:)` | The form itself, for an app that presents it another way. |
+
+- **Who sees it.** Your button decides. The `audience` passed to `Beacon.configure` does not apply, so an app can offer the form to everyone and the report flow to nobody.
+- **Where it goes.** Through the `transport` in your `BeaconConfiguration`, as a report of kind `feedback`.
+- **What it carries.** See [What is collected](what-is-collected.md#the-feedback-form).
+- **When sending fails.** The form says so and keeps the message in the box. Pressing **Send** tries again.
+
+To offer only the form, add no report button, leave out `.beaconWalkthroughOnFirstRun()`, and pass `showsFloatingButton: false` and `opensReportOnShake: false`.
 
 ## Reports from the builder
 

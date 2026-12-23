@@ -15,7 +15,7 @@ Beacon has two ways into one queue of reports. The **page** is a web form publis
 | `BeaconIntelligence` | The on-device completeness check on Foundation Models | `Sources/BeaconIntelligence` |
 | `BeaconCapture` | Screenshots, screen recording, frames from video, picked photos and videos | `Sources/BeaconCapture` |
 | `BeaconGitHub` | `GitHubClient`, device flow, keychain token store, the four transports | `Sources/BeaconGitHub` |
-| `BeaconUI` | `BeaconSheet`, `FormSteps`, `FeedbackSession`, `BeaconWalkthrough` | `Sources/BeaconUI` |
+| `BeaconUI` | `BeaconSheet`, `FormSteps`, `FeedbackSession`, `BeaconFeedbackForm`, `BeaconWalkthrough` | `Sources/BeaconUI` |
 | `Beacon` | What a host imports: `Beacon.configure`, the view modifiers, `BeaconReportButton`, `BeaconInboxButton` | `Sources/Beacon` |
 | `beacon-index` | CLI that writes the app map, `BeaconIndex.json` | `Sources/beacon-index` |
 | The page | Tester form and the board, in one file | `Inbox/index.html` |

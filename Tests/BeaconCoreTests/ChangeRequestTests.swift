@@ -103,12 +103,15 @@ struct ChangeRequestTests {
     }
 
     @Test func theLabelScriptCreatesEveryKindsLabel() throws {
-        let path = URL(fileURLWithPath: #filePath)
+        // The script creates the labels listed in Scripts/labels.json, the one list of labels.
+        let scripts = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Scripts/beacon-labels.sh")
-        let script = try String(contentsOf: path, encoding: .utf8)
+            .appendingPathComponent("Scripts")
+        let script = try String(contentsOf: scripts.appendingPathComponent("beacon-labels.sh"), encoding: .utf8)
+        let list = try String(contentsOf: scripts.appendingPathComponent("labels.json"), encoding: .utf8)
+        #expect(script.contains("labels.json"))
         for kind in FeedbackKind.allCases {
-            #expect(script.contains("label \"\(IssueRenderer.Labels.kind(kind))\""))
+            #expect(list.contains("\"\(IssueRenderer.Labels.kind(kind))\""))
         }
     }
 }

@@ -351,6 +351,34 @@ public final class FeedbackSession {
         step = .done
     }
 
+    // MARK: The one-screen feedback form
+
+    /// True once `sendFeedback` is used: this session is the one-screen form, not the report flow.
+    private var isOneScreenForm = false
+
+    /// Sends `message` as feedback from the one-screen form: no kind to pick, no review step. It goes with the
+    /// app's version and the device's model, system version, language, time zone, appearance and text size, and
+    /// without the log, the settings or any file. Nothing is sent while the message says too little;
+    /// `blockingIssues` then holds the sentence to show.
+    ///
+    /// The person is not asked how much it affects them and is not shown the full notice, so the report states no
+    /// impact, records no acceptance, and carries `FeedbackFormNotice.version` as what they were told.
+    public func sendFeedback(_ message: String) async {
+        isOneScreenForm = true
+        kind = .feedback
+        feedback = FeedbackBody(message: message.trimmingCharacters(in: .whitespacesAndNewlines))
+        blockingIssues = CompletenessRules.blocking(draftReport(), offersAreas: false)
+        guard blockingIssues.isEmpty, reporter != nil else { return }
+        // Memory, free space and motion settings explain a fault; a remark about the app does not need them.
+        var device = EnvironmentProbe.snapshot()
+        device.memoryGB = nil
+        device.freeDiskGB = nil
+        device.reducedMotion = nil
+        device.onDeviceModel = ""
+        context = ReportContext(app: configuration.app, environment: device)
+        await send()
+    }
+
     // MARK: The draft
 
     public func draftReport() -> FeedbackReport {
@@ -371,11 +399,11 @@ public final class FeedbackSession {
             reporter: reporterWithContact,
             title: title,
             body: body,
-            impact: impact,
+            impact: isOneScreenForm ? nil : impact,
             areaID: resolvedArea,
             attachments: attachments,
             context: context ?? ReportContext(app: configuration.app),
-            consentVersion: notice.version,
+            consentVersion: isOneScreenForm ? FeedbackFormNotice.version : notice.version,
             review: review,
             fromBuilder: isBuilderBuild ? (holdsForBuilder ? .hold : .buildNow) : nil)
     }

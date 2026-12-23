@@ -73,6 +73,8 @@ On iOS, shaking the phone opens the report sheet. On macOS, a Beacon button floa
 BeaconReportButton()
 ```
 
+To offer a one-screen feedback form (a text box and **Send**) with or without the report sheet, put `.beaconFeedbackSheet(isPresented:)` on your own button. See [The feedback form](docs/options.md#the-feedback-form).
+
 ```bash
 swift run beacon-index --source . --output Resources/BeaconIndex.json --app-name Harbour
 ```
@@ -90,7 +92,7 @@ In builds you run yourself, and in every build while your own account is signed 
 | `Sources/` | The Swift package: `BeaconCore`, `BeaconDiagnostics`, `BeaconIntelligence`, `BeaconCapture`, `BeaconGitHub`, `BeaconUI`, the `Beacon` library your app imports, and the `beacon-index` command-line tool. |
 | `Tests/` | The package's tests. |
 | `Inbox/` | The Beacon page: a Claude artifact with the owner's dashboard for every app, the report form testers use, and the app list. See [Inbox/README.md](Inbox/README.md). |
-| `Web/` | Beacon for websites: the Report a problem button and sheet, with its tests and built files. See [Web/README.md](Web/README.md). |
+| `Web/` | Beacon for websites: the Report a problem button and sheet, with its tests and built files. See [Web/README.md](https://github.com/Up-Coast/beacon/blob/main/Web/README.md). |
 | `Triage/` | The triage policy, the pickup prompt (triage) and the worker prompt (builds what is in To do). |
 | `Scripts/` | `beacon-adopt-github.sh`, which puts the GitHub pieces into an app's repository, and `beacon-labels.sh`, which creates the labels. `mirror-board.py` keeps the dashboard in step with the GitHub issues, and `push-edits.py` copies the owner's changes on the dashboard to the issues. |
 | `.claude/skills/` | The `beacon-setup` and `beacon-triage` skills. |

@@ -1,8 +1,8 @@
 # The worker: a task prompt that builds what is in To do
 
-*Last updated: 2026-11-05*
+*Last updated: 2026-12-22*
 
-The worker is the prompt for a Claude Code scheduled task that builds, proves and merges every report in the dashboard's To do column. [The pickup](PICKUP.md) decides what goes into To do. The worker does the work. When it cannot finish, it comments on the issue, flags the report **Blocked**, sends it back to To Triage and moves on. Every label it sets is in [`Scripts/labels.json`](../Scripts/labels.json), the only list Beacon allows, and it changes tickets only through `Scripts/beacon-ticket.py`; it never invents a label.
+The worker is the prompt for a Claude Code scheduled task that builds, proves and merges every report in the dashboard's To do column. [The pickup](PICKUP.md) decides what goes into To do. The worker does the work. When it cannot finish, it comments on the issue, flags the report **Blocked**, sends it back to To Triage and moves on. Every label it sets is in [`Scripts/labels.json`](https://github.com/Up-Coast/beacon/blob/main/Scripts/labels.json), the only list Beacon allows, and it changes tickets only through `Scripts/beacon-ticket.py`; it never invents a label.
 
 1. Copy the prompt below.
 2. Fill in the values in the `FILL IN` block at its top.

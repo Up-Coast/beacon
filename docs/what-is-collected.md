@@ -1,6 +1,6 @@
 # What is collected
 
-*Last updated: 2026-10-21*
+*Last updated: 2026-12-22*
 
 A report reaches your team one of two ways: the Beacon page, a web page the app opens with a link, or the in-app sheet that the GitHub and relay setups add. This page lists what each one carries, what neither collects, and where a report goes. Use it to tell your testers what a report contains.
 
@@ -197,3 +197,16 @@ Beacon deletes nothing.
 - **Page reports** stay in the page's store, with every tester attachment kept in the board's file store, and the owner's own images added in Your changes stay in the page's store (`ownerAttachments`).
 - **Sheet reports** stay in the saved copy on the tester's device until someone deletes it. The issue follows the repository's own rules.
 - **Consent records** stay in the app's `UserDefaults`, or in the app's `consentStore`.
+
+## The feedback form
+
+The one-screen feedback form sends less than a report:
+
+- The message the person typed, after the same sweep for passwords and keys that a report gets.
+- The app's name, version, build and commit.
+- The device's model and system version, and its language, time zone, appearance and text size.
+- The account or install it came from, as your app's `currentReporter` gives it.
+
+It never sends the app's log, your `settings`, your `hostNotes`, a file listing, a screenshot, a recording or a file.
+
+The person is not asked how much it affects them, so the ticket has no impact label and no "How much this affects them" section. They are not shown the full notice, so no acceptance is recorded. The ticket's `consent_version` is `feedback-form.1`, the version of the line shown under the box.

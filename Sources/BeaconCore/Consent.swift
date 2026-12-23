@@ -12,6 +12,19 @@
 
 import Foundation
 
+/// What the one-screen feedback form tells the person, in one line under the box. There is nothing to accept, so no
+/// acceptance is recorded. A report from that form carries `version`, so it is known what its sender was told.
+public enum FeedbackFormNotice {
+    /// Bumped whenever the line below changes.
+    public static let version = "feedback-form.1"
+
+    /// The line: what goes with the message, and to whom.
+    public static func text(organization: String) -> String {
+        "This goes to \(organization) with the app's version and your device's model, system version, "
+            + "language, time zone, appearance and text size. It says which account or install sent it."
+    }
+}
+
 /// The notice a reporter reads once, before their first report.
 public struct ConsentNotice: Sendable, Equatable {
     /// Bumped whenever any line below changes. Acceptance is per version.

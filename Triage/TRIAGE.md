@@ -1,6 +1,6 @@
 # How Beacon reports get triaged
 
-*Last updated: 2026-12-14*
+*Last updated: 2026-12-22*
 
 This is Beacon's triage policy: the app files reports, and this document decides what happens to them. An agent follows it unattended, so every rule is a rule, not a preference. Where a judgement call cannot be avoided, the rule names it and states the safe answer.
 
@@ -10,7 +10,7 @@ The goal is that a tester gets their problem fixed without waiting for a person.
 
 ## The order of work
 
-**Every label, status and flag in this document is in [`Scripts/labels.json`](../Scripts/labels.json), the only list Beacon allows.** A label that is not in it does not exist on GitHub: never invent one, and never touch an issue with `gh` directly; use `Scripts/beacon-ticket.py`, which refuses anything not in the list.
+**Every label, status and flag in this document is in [`Scripts/labels.json`](https://github.com/Up-Coast/beacon/blob/main/Scripts/labels.json), the only list Beacon allows.** A label that is not in it does not exist on GitHub: never invent one, and never touch an issue with `gh` directly; use `Scripts/beacon-ticket.py`, which refuses anything not in the list.
 
 **Whenever an agent needs the owner** (Needs your decision, Needs more info, Can't reproduce, Waiting for human, Blocked, Needs design), the report's status becomes To Triage, every time, whichever column it was in.
 
@@ -34,7 +34,7 @@ A report labelled `type:feedback-document` is not one item. The reporter wrote t
 
 1. **Read the attached file.** The issue lists it under "The document" (and "What they attached"), at the link beside its name. Download it with `gh` or the link. Read text, Markdown, JSON, CSV, HTML and RTF as they are, PDFs and images with the file reader, and Word, OpenDocument, PowerPoint and Excel files (`.docx`, `.odt`, `.pptx`, `.xlsx`, `.ods`, `.odp`) by unzipping them and reading the XML text inside (`word/document.xml`, `content.xml`, `ppt/slides/*.xml`, `xl/sharedStrings.xml`). If you cannot read the file, add `needs-info`, comment on what stopped you, and stop; never guess at the contents.
 2. **Split it into items.** One item is one thing someone would build, fix, change or decide: a bug, a missing feature, a change to something that exists, a question or a piece of feedback. Follow the document's own structure, whatever it is (headings, a table, a numbered list, paragraphs, a slide per item), but split a section that holds several separate asks, and keep together things that cannot be done apart. Praise and general remarks are items too, filed as `type:feedback`. Do not drop an item because it looks small, duplicated or out of scope, and do not merge two items to keep the count down. Do not invent items the document does not contain.
-3. **File each item as its own issue** in the same repository, with `gh issue create`, using the labels `beacon` and its kind (`type:bug`, `type:feature-request`, `type:change-request` where the repository has it, or `type:feedback`). Never set `impact:*`, an assignee or a milestone. Write the body in the layout of [the issue format](../Sources/BeaconCore/IssueRendering.swift) for that kind, so the gates can read it: a bug has the headings "What they expected", "What actually happened" and "Steps to see it", filled only from what the document says (a heading the document does not answer says "Not stated in the document", and gate 1 then marks it `needs-info`). Quote the reporter's words from the document and keep their meaning. Start the body with the line `> Part of #<parent number>, from "<section or place in the document>"` so the item points back to its parent and to where in the document it came from. Add the parent's `area:` label when the item clearly belongs to an area.
+3. **File each item as its own issue** in the same repository, with `gh issue create`, using the labels `beacon` and its kind (`type:bug`, `type:feature-request`, `type:change-request` where the repository has it, or `type:feedback`). Never set `impact:*`, an assignee or a milestone. Write the body in the layout of [the issue format](https://github.com/Up-Coast/beacon/blob/main/Sources/BeaconCore/IssueRendering.swift) for that kind, so the gates can read it: a bug has the headings "What they expected", "What actually happened" and "Steps to see it", filled only from what the document says (a heading the document does not answer says "Not stated in the document", and gate 1 then marks it `needs-info`). Quote the reporter's words from the document and keep their meaning. Start the body with the line `> Part of #<parent number>, from "<section or place in the document>"` so the item points back to its parent and to where in the document it came from. Add the parent's `area:` label when the item clearly belongs to an area.
 4. **Close the loop on the parent.** Comment on the parent with a list of the new issues (`- #<n> <title> (<kind>)`), the count, and anything in the document you could not turn into an item, with the reason. Label the parent `feedback-closed` and close it: it holds the original document, is never implemented, never goes to To do and never waits on the owner. Do the split once: a parent that is already closed is left alone.
 5. **Put every new issue on the board** the way the pickup puts any new report there ([the pickup prompt](PICKUP.md)), and work each through the gates in the same run.
 
@@ -147,7 +147,7 @@ A ticket that needs a design before it can be built gets the flag `Needs design`
 
 ## The labels
 
-The list is [`Scripts/labels.json`](../Scripts/labels.json); nothing else may exist on GitHub. In short:
+The list is [`Scripts/labels.json`](https://github.com/Up-Coast/beacon/blob/main/Scripts/labels.json); nothing else may exist on GitHub. In short:
 
 - Set by the app: `beacon`, `type:bug|feature-request|change-request|feedback|feedback-document`, `impact:blocked|slowed|irritating|noticed`, `area:<id>`.
 - Statuses: `backlog`, `todo`, `in-progress`, `triaged`, `auto-fixed`, `working-as-intended`, `declined`, `duplicate`, `feedback-closed`.

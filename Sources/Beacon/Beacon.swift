@@ -207,6 +207,18 @@ public extension View {
         }
     }
 
+    /// Present the one-screen feedback form: a text box and Send.
+    ///
+    ///     .beaconFeedbackSheet(isPresented: $sendingFeedback)
+    ///
+    /// The host decides where its button goes and who sees it. `audience` does not apply: an app can offer this
+    /// to everyone while offering the report flow to nobody.
+    func beaconFeedbackSheet(isPresented: Binding<Bool>) -> some View {
+        sheet(isPresented: isPresented) {
+            BeaconFeedbackForm(configuration: Beacon.configuration)
+        }
+    }
+
     /// Show the walkthrough card over this view, and remember that it was
     /// shown once it is closed. Put it on the app's root view, so the card
     /// floats over the whole app.

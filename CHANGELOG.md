@@ -1,8 +1,29 @@
 # Changelog
 
-*Last updated: 2026-12-20*
+*Last updated: 2026-12-22*
 
 Each entry is the text of that version's GitHub release.
+
+## 0.21.0
+
+An app can offer a one-screen feedback form without the report flow.
+
+### Added
+
+- **`.beaconFeedbackSheet(isPresented:)`.** A text box and Send, for an app whose users should be able to say something without picking a kind, attaching anything or reviewing a report. Your own button opens it, in any build you choose; the `audience` setting does not apply to it. The message goes through your transport as feedback, with the app's version and the device's details and without the log, your settings or any file. See [The feedback form](https://github.com/Up-Coast/beacon/blob/main/docs/options.md#the-feedback-form).
+
+### Changed
+
+- **`FeedbackReport.impact` is optional.** It is `nil` for feedback from the one-screen form, where the person is not asked. Code that reads `report.impact` now handles `nil`.
+
+### Fixed
+
+- **The label test reads the label list.** `theLabelScriptCreatesEveryKindsLabel` looked for label names in `Scripts/beacon-labels.sh`, which now takes them from `Scripts/labels.json`.
+- **Five links that failed the docs build** now use full addresses.
+
+### Upgrading
+
+Raise the Beacon version. If your code reads `FeedbackReport.impact`, handle `nil`.
 
 ## 0.20.0
 

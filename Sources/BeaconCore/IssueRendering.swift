@@ -102,7 +102,7 @@ public enum IssueRenderer {
     static func labels(for report: FeedbackReport) -> [String] {
         var labels = [Labels.beacon, Labels.kind(report.kind)]
         // A whole document has no single impact: its items get their own.
-        if report.kind != .feedbackDocument { labels.append(Labels.impact(report.impact)) }
+        if report.kind != .feedbackDocument, let impact = report.impact { labels.append(Labels.impact(impact)) }
         if let area = report.areaID, area != BeaconIndex.unsureAreaID {
             labels.append(Labels.area(area))
         }
@@ -141,10 +141,10 @@ public enum IssueRenderer {
         case .document(let document): out += documentSections(document)
         }
 
-        if report.kind != .feedbackDocument {
+        if report.kind != .feedbackDocument, let impact = report.impact {
             out.append("## How much this affects them")
             out.append("")
-            out.append("**\(report.impact.question)**")
+            out.append("**\(impact.question)**")
             out.append("")
         }
 
@@ -302,7 +302,9 @@ public enum IssueRenderer {
         out.append("| System | \(context.environment.operatingSystem) \(context.environment.osVersion) |")
         out.append("| Machine | \(context.environment.deviceModel) (\(context.environment.architecture)) |")
         out.append("| Language | \(context.environment.locale), \(context.environment.timeZone) |")
-        out.append("| On-device model | \(context.environment.onDeviceModel) |")
+        if !context.environment.onDeviceModel.isEmpty {
+            out.append("| On-device model | \(context.environment.onDeviceModel) |")
+        }
         if let appearance = context.environment.appearance {
             out.append("| Appearance | \(appearance) |")
         }
@@ -408,7 +410,7 @@ public enum IssueRenderer {
             "report_id": report.id.uuidString,
             "reference": report.reference,
             "kind": report.kind.rawValue,
-            "impact": report.impact.rawValue,
+            "impact": report.impact?.rawValue ?? "",
             "area": report.areaID ?? "",
             "account": report.reporter.accountID,
             "app_version": report.context.app.version,
