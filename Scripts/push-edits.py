@@ -3,12 +3,12 @@
 
 The board is where the owner changes a report: its status, its flags, a move to
 another column, a cancel. GitHub's page cannot hear the board, so this script
-does it. It reads the board documents (saved with the ArtifactData tool's `list`
-and `out_dir`), and for every report the owner has touched (`editedAt`) it makes
+does it. It reads the board documents (saved with the `db_list` tool and
+`as_file: true`), and for every report the owner has touched (`editedAt`) it makes
 the issue say the same thing: the labels for the status and the flags, and open
 or closed.
 
-    python3 Scripts/push-edits.py --reports <dir> [--dry-run]
+    python3 Scripts/push-edits.py --reports <file> [<file> ...] [--dry-run]
 
 It is safe to run again: every step sets a state, it never toggles. It posts no
 comments (the pickup comments when it acts on an approval or a cancel). It
@@ -24,16 +24,15 @@ the issue as completed; Closed: canceled as not planned; Closed: duplicate as a
 duplicate; the other closed reasons as completed.
 """
 import argparse
-import glob
 import json
 import os
 import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import thread
-
+import board_files
 import labels
+import thread
 
 MANAGED = labels.managed()
 
@@ -44,14 +43,13 @@ def gh(*args, check=True):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--reports", required=True)
+    ap.add_argument("--reports", required=True, nargs="+")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
 
     done = {"checked": 0, "noted": 0, "labelled": 0, "closed": 0, "reopened": 0, "skipped": 0}
     made = {}  # repo -> labels created this run
-    for f in sorted(glob.glob(os.path.join(a.reports, "*.json"))):
-        d = json.load(open(f))
+    for _, d in sorted(board_files.load(a.reports)[0].items()):
         repo = (d.get("app") or {}).get("repository")
         number = d.get("issueNumber")
         if not d.get("editedAt") or not repo or not number or d.get("hidden"):

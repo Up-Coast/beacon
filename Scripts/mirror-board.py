@@ -5,19 +5,19 @@ The board (the `reports` collection of the page's database) is a view of the
 GitHub issues labelled `beacon`. This script reads both, works out which board
 documents are missing or out of date, and writes the writes into batch files.
 It reads GitHub with `gh` and the board from files the caller saved with the
-ArtifactData tool (`list` with `out_dir`). It never writes to the board itself;
-the caller sends each batch file's `writes` with the tool's `batch` action.
+`db_list` tool (`as_file: true`). It never writes to the board itself; the
+caller passes each batch file's `files` to the `db_write_files` tool.
 
-    python3 Scripts/mirror-board.py --reports <dir> --apps <dir> --out <dir> \
-        [--versions <file>] [--dry-run]
+    python3 Scripts/mirror-board.py --reports <file> [<file> ...] --apps <file> \
+        --out <dir> [--versions <file>] [--dry-run]
 
---reports   directory of report documents, one <reference>.json each
---apps      directory of app documents, one <id>.json each
---out       where the batch files go (batch-01.json ...) with summary.json
---versions  optional JSON map {reference: version}; a document not in it is
-            assumed to be at version 1 (a document this script or the page has
-            written since is at a higher one: pass the version, or the write is
-            refused and names the current version)
+--reports   the saved pages of the reports collection, or a directory with one
+            <reference>.json per document
+--apps      the same for the apps collection
+--out       where the batch files go (batch-01.json ...) with summary.json;
+            batches that add a report or change a status come first
+--versions  optional JSON map {reference: version}, over the versions in the
+            saved pages; a document with neither is assumed to be at version 1
 --dry-run   print the summary and write nothing
 
 What it decides, from the issue's state and labels alone (no judgement):
@@ -63,7 +63,6 @@ status than the labels say, or one the owner has decided on (it carries an
 """
 import argparse
 import datetime
-import glob
 import json
 import os
 import re
@@ -73,6 +72,7 @@ import urllib.error
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import board_files
 import labels
 
 # label -> (status, column), first match in the order labels.json gives. The
@@ -169,14 +169,6 @@ def link_change(d, issue, work):
             if d.get("status") != "triaging" or d.get("column") != "inprogress":
                 change.update(status="triaging", column="inprogress")
     return change
-
-
-def load_dir(path):
-    docs = {}
-    for f in glob.glob(os.path.join(path, "*.json")):
-        with open(f) as fh:
-            docs[os.path.splitext(os.path.basename(f))[0]] = json.load(fh)
-    return docs
 
 
 label_value = labels.label_value
@@ -421,8 +413,8 @@ def new_document(app, issue, status, column, known=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--reports", required=True)
-    ap.add_argument("--apps", required=True)
+    ap.add_argument("--reports", required=True, nargs="+")
+    ap.add_argument("--apps", required=True, nargs="+")
     ap.add_argument("--out", required=True)
     ap.add_argument("--versions")
     ap.add_argument("--default-version", type=int, default=1,
@@ -430,9 +422,11 @@ def main():
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
 
-    reports = load_dir(a.reports)
-    apps = [dict(id=i, **d) for i, d in load_dir(a.apps).items()]
-    versions = json.load(open(a.versions)) if a.versions else {}
+    reports, versions = board_files.load(a.reports)
+    apps = [dict(id=i, **d) for i, d in board_files.load(a.apps)[0].items()]
+    if a.versions:
+        with open(a.versions) as fh:
+            versions.update(json.load(fh))
     base = a.default_version
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -456,7 +450,13 @@ def main():
                 doc = new_document(app, issue, status, column, known)
                 if column:
                     doc["columnAt"] = now
-                writes.append({"op": "set", "collection": "reports", "doc_id": doc["reference"], "data": doc})
+                write = {"op": "set", "collection": "reports", "doc_id": doc["reference"], "data": doc}
+                # On the board already but without its app, so the lookup above
+                # missed it: fill in what it lacks and keep what it says.
+                partial = reports.get(doc["reference"])
+                if partial is not None:
+                    write.update(data=dict(doc, **partial), if_version=int(versions.get(doc["reference"], base)))
+                writes.append(write)
                 counts["create"] += 1
                 continue
             ref, d = found
@@ -556,11 +556,7 @@ def main():
     if a.dry_run:
         return 0
     os.makedirs(a.out, exist_ok=True)
-    for old in glob.glob(os.path.join(a.out, "batch-*.json")):
-        os.remove(old)
-    for n in range(0, len(writes), BATCH):
-        with open(os.path.join(a.out, "batch-%02d.json" % (n // BATCH + 1)), "w") as fh:
-            json.dump({"writes": writes[n:n + BATCH]}, fh, separators=(",", ":"))
+    board_files.save(writes, a.out, BATCH)
     with open(os.path.join(a.out, "summary.json"), "w") as fh:
         json.dump(summary, fh)
     return 0

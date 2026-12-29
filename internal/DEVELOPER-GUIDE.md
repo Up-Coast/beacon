@@ -273,7 +273,7 @@ The database calls go through `read_db` and `write_db` (in Claude Code, the `Art
 
 ```
 read_db   query  collection=reports  where=[["status","==","new"]]
-read_db   list   collection=reports/<ref>/attachments  out_dir=<scratch>   (decode each dataURL)
+read_db   list   collection=reports/<ref>/attachments  as_file=true   (decode each dataURL)
 read_db   query  collection=reports  where=[["app.id","==",<id>]]          (earlier findings for duplicates)
 write_db  update collection=reports  doc_id=<ref>  data={status, issueNumber, issueURL, issueFiledAt, ...}
 write_db  set    collection=apps     doc_id=<id>   data={name, platform, repository, folder, tracker}
@@ -447,7 +447,7 @@ How it builds the map:
 - **Move an app off GitHub**: **Change** in the Apps view, then **On this page**. From a Claude session, `write_db` update `apps/<id>` with `tracker: "board"`.
 - **Create labels** on a repository: `Scripts/beacon-labels.sh <owner/repo>`, with `gh` signed in.
 - **Give a tester access**: share the artifact with "Can edit" so the doorbell publishes. "Can interact" can send, and a scheduled pickup finds the report.
-- **Inspect the store** from a session: `read_db` list `reports`, get `reports/<ref>`, or list `reports/<ref>/attachments` with an `out_dir`.
+- **Inspect the store** from a session: `read_db` list `reports`, get `reports/<ref>`, or list `reports/<ref>/attachments` with `as_file: true`, which saves them to a file.
 
 Before republishing, check the script parses, for example with `node -e "new Function(<script body>)"`. That check does not catch errors that happen at load, so open the page and send a report.
 

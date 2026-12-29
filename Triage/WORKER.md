@@ -70,7 +70,7 @@ THE WORDS. Columns: upnext is To do, inprogress is In progress, done is Done. Wh
    With BEACON_PAGE "none", skip to "GitHub only" at the end.
 
 0b. Link branches and pull requests to the board (a script, no judgement)
-   Do Part 0 of BEACON_REPO/Triage/PICKUP.md: read_db list "reports" and "apps" with out_dir, run Scripts/mirror-board.py, write_db each batch. It moves a report to In progress when a beacon/<issue>-* branch or an open pull request names its issue, and to Done with the merge commit when a pull request is merged. Do not run Part 0b (push-edits) here: that is the pickup's.
+   Do Part 0 of BEACON_REPO/Triage/PICKUP.md: save the "reports" and "apps" listings with db_list and as_file, run Scripts/mirror-board.py, and pass each batch to db_write_files. It moves a report to In progress when a beacon/<issue>-* branch or an open pull request names its issue, and to Done with the merge commit when a pull request is merged. Do not run Part 0b (push-edits) here: that is the pickup's.
 
 0c. Answer questions (before any building)
    Two kinds of report get this step. (1) Flagged "Ask Claude". (2) Flagged "Blocked" whose `editedAt` is later than `blocked.at`: the owner has touched it since you stopped, so read her note without waiting for her to tick anything. For kind 2: if the note asks a question, answer it as below and leave Blocked on. If the note is an answer or an instruction, take it as the answer to your stop: remove "Blocked" from `flags` (keep `blocked` for the record) and work the report in step 1.
